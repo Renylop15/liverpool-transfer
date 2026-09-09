@@ -2,21 +2,21 @@
   <div class="navbar-logo">
     <img src="assets/logo.png" alt="Vancity Logo">
   </div>
-  
+
   <div class="navbar-actions">
     <div class="lang-segmented">
       <button type="button" [class.active]="lang === 'es'" (click)="lang = 'es'">ESP</button>
       <button type="button" [class.active]="lang === 'en'" (click)="lang = 'en'">ENG</button>
     </div>
     <a class="btn-back" href="https://kygwedding.vancity.mx">
-        {{ lang === 'en' ? 'Back' : 'Regresar' }}
+      {{ lang === 'en' ? 'Back' : 'Regresar' }}
     </a>
-  </div>  
+  </div>
 </nav>
 
 <div class="page-backdrop">
   <div class="split-card">
-    
+
     <!-- Lado de la Imagen -->
     <div class="image-side">
       <div class="image-overlay">
@@ -28,59 +28,64 @@
     <!-- Lado del Formulario -->
     <div class="form-side">
       <!-- ENCABEZADO Y DESCRIPCIÓN -->
-        <!-- ENCABEZADO Y DESCRIPCIÓN -->
-        <div class="header">
-          <!-- Título principal dinámico -->
-          <p>{{ lang === 'en' ? 'Wedding Shuttle Reservation' : 'Reserva Transporte de Boda' }}</p>
-          
-          <!-- Subtítulo dinámico -->
-          <span class="subtitle-text">
-            {{ lang === 'en' ? 'Secure your seat in the shared Van.' : 'Asegura tu asiento en la Van compartida.' }}
-          </span>
-          
-          <!-- Caja de descripción del servicio -->
-          <div class="info-redondo">
-            
-            <!-- VERSIÓN INGLÉS -->
-            <ng-container *ngIf="lang === 'en'">
-              <strong>Round Trip Included</strong>
-              <span>
-                We have two departures to Cuernavaca. Your purchase covers the outbound transfer and the single return trip scheduled for <strong>Sunday 20th at 12:30 pm</strong>. If your departures do not match the scheduled dates, please contact us via WhatsApp.
-              </span>
-            </ng-container>
+      <!-- ENCABEZADO Y DESCRIPCIÓN -->
+      <div class="header">
+        <!-- Título principal dinámico -->
+        <p>{{ lang === 'en' ? 'Wedding Shuttle Reservation' : 'Reserva Transporte de Boda' }}</p>
 
-            <!-- VERSIÓN ESPAÑOL -->
-            <ng-container *ngIf="lang === 'es'">
-              <strong>Viaje Redondo Incluido</strong>
-              <span>
-                Contamos con dos salidas hacia Cuernavaca. Tu compra cubre el traslado de ida y el regreso único programado para el <strong>domingo 20 a las 12:30 pm</strong>. Si tus salidas no coinciden con las fechas programadas, favor de contactarnos vía WhatsApp.
-              </span>
-            </ng-container>
-            
-          </div>
+        <!-- Subtítulo dinámico -->
+        <span class="subtitle-text">
+          {{ lang === 'en' ? 'Secure your seat in the shared Van.' : 'Asegura tu asiento en la Van compartida.' }}
+        </span>
+
+        <!-- Caja de descripción del servicio -->
+        <div class="info-redondo">
+
+          <!-- VERSIÓN INGLÉS -->
+          <ng-container *ngIf="lang === 'en'">
+            <strong>Round Trip Included</strong>
+            <span>
+              We have two departures to Cuernavaca. Your purchase covers the outbound transfer and the single return
+              trip scheduled for <strong>Sunday 20th at 12:30 pm</strong>. If your departures do not match the scheduled
+              dates, please contact us via WhatsApp.
+            </span>
+          </ng-container>
+
+          <!-- VERSIÓN ESPAÑOL -->
+          <ng-container *ngIf="lang === 'es'">
+            <strong>Viaje Redondo Incluido</strong>
+            <span>
+              Contamos con dos salidas hacia Cuernavaca. Tu compra cubre el traslado de ida y el regreso único
+              programado para el <strong>domingo 20 a las 12:30 pm</strong>. Si tus salidas no coinciden con las fechas
+              programadas, favor de contactarnos vía WhatsApp.
+            </span>
+          </ng-container>
+
         </div>
+      </div>
 
       <form [formGroup]="reservaForm" (ngSubmit)="onSubmit()">
-        
+
         <h3 class="section-title">1. {{ lang === 'en' ? 'Shuttle Details' : 'Detalles del Traslado' }}</h3>
-        
-       <div class="form-row">
+
+        <div class="form-row">
           <div class="input-group">
             <label>{{ lang === 'en' ? 'Select Schedule' : 'Selecciona el Horario' }}</label>
             <select formControlName="horario">
               <option value="" disabled>{{ lang === 'en' ? 'Choose departure...' : 'Elige tu salida...' }}</option>
-              
-              <!-- El 'value' se queda igual para no romper la base de datos, solo cambiamos el texto visible -->
-              <option value="Viernes 1:00 PM">
-                {{ lang === 'en' ? 'Friday Sep 18 - 1:00 PM (CDMX -> Cuernavaca)' : 'Viernes 18 Sep - 1:00 PM (CDMX -> Cuernavaca)' }}
+
+              <!-- El 'value' apunta a la Van 2 para no sobrescribir la Van 1 llena, pero el texto es genérico -->
+              <option value="Viernes 1:00 PM - Van 2">
+                {{ lang === 'en' ? 'Friday Sep 18 - 1:00 PM (CDMX -> Cuernavaca)' : 'Viernes 18 Sep - 1:00 PM (CDMX ->
+                Cuernavaca)' }}
               </option>
-              
+
               <!--<option value="Sabado 9:00 AM">
                 {{ lang === 'en' ? 'Saturday Sep 19 - 9:00 AM (CDMX -> Cuernavaca)' : 'Sábado 19 Sep - 9:00 AM (CDMX -> Cuernavaca)' }}
               </option>-->
             </select>
           </div>
-          
+
           <div class="input-group">
             <label>{{ texts[lang].tickets }}</label>
             <select formControlName="boletos">
@@ -95,10 +100,20 @@
         <!-- ==============================================
              MAPA DE ASIENTOS TIPO AEROLÍNEA
              ============================================== -->
-        
+
         <div class="seat-selection-wrapper" *ngIf="reservaForm.get('horario')?.value">
+
+          <!-- NUEVA LEYENDA SOLD OUT -->
+          <div class="sold-out-alert" *ngIf="reservaForm.get('horario')?.value === 'Viernes 1:00 PM - Van 2'">
+            <div class="sold-out-text">
+              <strong>{{ lang === 'en' ? 'First Unit SOLD OUT!' : '¡Primera unidad AGOTADA!' }}</strong>
+              <p>{{ lang === 'en' ? 'We have opened a second unit for this schedule. You are booking seats on Van 2.' :
+                'Hemos abierto una segunda unidad para este horario. Estás reservando lugares en la Van 2.' }}</p>
+            </div>
+          </div>
+
           <label class="seat-label">{{ lang === 'en' ? 'Select your seats' : 'Selecciona tus asientos' }}</label>
-          
+
           <div class="seat-legend">
             <div class="legend-item">
               <div class="seat-box disp"></div> {{ lang === 'en' ? 'Available' : 'Disponible' }}
@@ -110,30 +125,27 @@
               <div class="seat-box ocup"></div> {{ lang === 'en' ? 'Booked' : 'Ocupado' }}
             </div>
           </div>
-          
+
           <!-- Contenedor con la imagen real -->
           <div class="van-image-container">
             <!-- Esta es la imagen base -->
             <img src="/assets/van-layout.png" alt="Layout de la Van" class="van-base-img">
-            
+
             <!-- Estos son los botones interactivos -->
-            <div *ngFor="let asiento of asientos" 
-                 class="interactive-seat" 
-                 [ngClass]="asiento.estado"
-                 [style.top]="asiento.top"
-                 [style.left]="asiento.left"
-                 (click)="seleccionarAsiento(asiento)">
+            <div *ngFor="let asiento of asientos" class="interactive-seat" [ngClass]="asiento.estado"
+              [style.top]="asiento.top" [style.left]="asiento.left" (click)="seleccionarAsiento(asiento)">
               {{ asiento.numero }}
             </div>
           </div>
 
           <p class="seat-counter">
-            {{ lang === 'en' ? 'Selected:' : 'Seleccionados:' }} {{ asientosSeleccionados.length }} / {{ reservaForm.get('boletos')?.value }}
+            {{ lang === 'en' ? 'Selected:' : 'Seleccionados:' }} {{ asientosSeleccionados.length }} / {{
+            reservaForm.get('boletos')?.value }}
           </p>
         </div>
 
         <h3 class="section-title">2. {{ lang === 'en' ? 'Passengers Information' : 'Información de Pasajeros' }}</h3>
-        
+
         <!-- NUEVO: Checkbox para agrupar pasajeros -->
         <div class="checkbox-wrapper" *ngIf="reservaForm.get('boletos')?.value > 1">
           <label class="checkbox-label">
@@ -153,7 +165,7 @@
                 {{ lang === 'en' ? 'Main Passenger (Titular)' : 'Pasajero Titular' }}
               </ng-container>
             </h4>
-            
+
             <div class="form-row">
               <div class="input-group">
                 <input type="text" formControlName="nombre" [placeholder]="lang === 'en' ? 'First Name' : 'Nombre'">
@@ -183,13 +195,14 @@
             {{ lang === 'en' ? 'CALCULATE TOTAL' : 'COTIZAR TICKETS' }}
           </span>
           <span *ngIf="cotizacion !== null">
-            {{ pagoIniciado ? 'CONECTANDO...' : (lang === 'en' ? 'PROCEED TO SECURE PAYMENT' : 'PROCEDER AL PAGO SEGURO') }}
+            {{ pagoIniciado ? 'CONECTANDO...' : (lang === 'en' ? 'PROCEED TO SECURE PAYMENT' : 'PROCEDER AL PAGO
+            SEGURO') }}
           </span>
         </button>
-        
+
       </form>
-    </div> 
-  </div> 
+    </div>
+  </div>
 </div>
 
 <!-- Modal de Éxito -->

@@ -328,6 +328,42 @@
   overflow-x: auto;
 }
 
+/* =========================================
+   --- LEYENDA SOLD OUT ---
+   ========================================= */
+.sold-out-alert {
+  display: flex;
+  align-items: center;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #ef4444;
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin-bottom: 20px;
+  gap: 15px;
+  animation: fadeInVehicle 0.4s ease-out forwards;
+}
+
+.sold-out-icon {
+  font-size: 24px;
+}
+
+.sold-out-text strong {
+  color: #991b1b;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.sold-out-text p {
+  color: #7f1d1d;
+  font-size: 12px;
+  margin: 0;
+  line-height: 1.4;
+}
+
 .seat-label {
   display: block;
   font-size: 11px;
