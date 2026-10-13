@@ -55,6 +55,12 @@ serve(async (req) => {
       else if (descripcion.includes('Servicio Chofer')) {
         await supabase.from('reservas_chofer').update({ estatus: 'PAGADO' }).eq('id', reservaId);
       }
+      else if (descripcion.includes('Vaiven Shuttle') || descripcion.includes('Vaivén')) {
+        await supabase.from('reservas_vaiven').update({ estatus: 'PAGADO' }).eq('id', reservaId);
+      }
+      else if (descripcion.includes('Wedding Shuttle') || descripcion.includes('Boda')) {
+        await supabase.from('reserva_boda').update({ estatus: 'PAGADO' }).eq('id', reservaId);
+      }
     }
 
     return new Response(JSON.stringify({ received: true }), { 

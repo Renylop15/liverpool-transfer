@@ -38,9 +38,9 @@ serve(async (req) => {
         throw new Error('Error al verificar transacción');
       }
 
-      // Le avisa a Angular que el pago fue 'completed'
+      // Le avisa a Angular que el pago fue 'completed' y pasa el order_id (ID de reserva)
       return new Response(
-        JSON.stringify({ status: verifyData.status }), 
+        JSON.stringify({ status: verifyData.status, order_id: verifyData.order_id }), 
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       );
     }

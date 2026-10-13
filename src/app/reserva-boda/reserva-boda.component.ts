@@ -305,6 +305,9 @@ export class ReservaBodaComponent implements OnInit {
     };
     
     localStorage.setItem('reserva_boda_vancity', JSON.stringify(datosCorreo));
+    if (this.reservaGeneradaId) {
+      localStorage.setItem('reserva_boda_id', this.reservaGeneradaId);
+    }
     localStorage.setItem('idioma_vancity', this.lang);
     
     const datosPago = { 
@@ -338,11 +341,18 @@ export class ReservaBodaComponent implements OnInit {
 
   verificarPagoOpenpay() {
     if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
+      let rawSearch = window.location.search;
+      if (rawSearch.indexOf('?') !== -1) {
+        const firstQ = rawSearch.indexOf('?');
+        rawSearch = rawSearch.substring(0, firstQ + 1) + rawSearch.substring(firstQ + 1).replace(/\?/g, '&');
+      }
+      const urlParams = new URLSearchParams(rawSearch);
       const openpayId = urlParams.get('id'); 
-      const reservaIdRecuperada = urlParams.get('reserva_id');
+      const urlReservaId = urlParams.get('reserva_id');
+      const localReservaId = localStorage.getItem('reserva_boda_id');
+      const reservaIdRecuperada = urlReservaId || localReservaId;
 
-      if (openpayId && reservaIdRecuperada) {
+      if (openpayId) {
         supabase.functions.invoke('openpay-checkout', { 
           body: { action: 'verify', transaction_id: openpayId } 
         }).then(async ({ data, error }) => {
@@ -353,17 +363,21 @@ export class ReservaBodaComponent implements OnInit {
              return; 
           }
 
-          // 1. ACTUALIZAR ESTATUS EN SUPABASE
-          const { data: updateData, error: updateError } = await supabase
-            .from('reserva_boda')
-            .update({ estatus: 'PAGADO' })
-            .eq('id', reservaIdRecuperada)
-            .select('fecha_servicio');
+          const targetReservaId = reservaIdRecuperada || data.order_id;
 
-          if (!updateError && updateData && updateData.length > 0) {
-            const horarioPagado = updateData[0].fecha_servicio;
-            this.reservaForm.patchValue({ horario: horarioPagado });
-            await this.cargarAsientosOcupados(horarioPagado);
+          if (targetReservaId) {
+            // 1. ACTUALIZAR ESTATUS EN SUPABASE
+            const { data: updateData, error: updateError } = await supabase
+              .from('reserva_boda')
+              .update({ estatus: 'PAGADO' })
+              .eq('id', targetReservaId)
+              .select('fecha_servicio');
+
+            if (!updateError && updateData && updateData.length > 0) {
+              const horarioPagado = updateData[0].fecha_servicio;
+              this.reservaForm.patchValue({ horario: horarioPagado });
+              await this.cargarAsientosOcupados(horarioPagado);
+            }
           }
 
           // --- NUEVO: ENVÍO DE CORREO DE CONFIRMACIÓN ---

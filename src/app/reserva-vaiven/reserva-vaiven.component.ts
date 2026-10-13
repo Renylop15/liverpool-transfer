@@ -296,6 +296,9 @@ export class ReservaVaivenComponent implements OnInit {
     };
     
     localStorage.setItem('reserva_vaiven_vancity', JSON.stringify(datosCorreo));
+    if (this.reservaGeneradaId) {
+      localStorage.setItem('reserva_vaiven_id', this.reservaGeneradaId);
+    }
     localStorage.setItem('idioma_vancity', this.lang);
     
     const datosPago = { 
@@ -329,52 +332,75 @@ export class ReservaVaivenComponent implements OnInit {
 
   verificarPagoOpenpay() {
     if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
+      let rawSearch = window.location.search;
+      if (rawSearch.indexOf('?') !== -1) {
+        const firstQ = rawSearch.indexOf('?');
+        rawSearch = rawSearch.substring(0, firstQ + 1) + rawSearch.substring(firstQ + 1).replace(/\?/g, '&');
+      }
+      const urlParams = new URLSearchParams(rawSearch);
       const openpayId = urlParams.get('id'); 
-      const reservaIdRecuperada = urlParams.get('reserva_id');
+      const urlReservaId = urlParams.get('reserva_id');
+      const localReservaId = localStorage.getItem('reserva_vaiven_id');
+      const reservaIdRecuperada = urlReservaId || localReservaId;
 
-      if (openpayId && reservaIdRecuperada) {
+      if (openpayId) {
         supabase.functions.invoke('openpay-checkout', { 
           body: { action: 'verify', transaction_id: openpayId } 
         }).then(async ({ data, error }) => {
           
           if (error || !data || data.status !== 'completed') {
-             alert('El pago no pudo ser procesado o el banco declinó la autorización.');
+             alert(this.lang === 'en' 
+               ? 'The payment could not be processed or the bank declined authorization.' 
+               : 'El pago no pudo ser procesado o el banco declinó la autorización.');
              window.history.replaceState({}, document.title, window.location.pathname);
              return; 
           }
 
-          // ACTUALIZAR ESTATUS EN SUPABASE TABLA VAIVEN
-          const { data: updateData, error: updateError } = await supabase
-            .from('reservas_vaiven')
-            .update({ estatus: 'PAGADO' })
-            .eq('id', reservaIdRecuperada)
-            .select('punto_encuentro');
+          const targetReservaId = reservaIdRecuperada || data.order_id;
 
-          if (!updateError && updateData && updateData.length > 0) {
-            const pEncuentro = updateData[0].punto_encuentro;
-            this.reservaForm.patchValue({ punto_encuentro: pEncuentro });
-            await this.cargarAsientosGlobales();
+          if (targetReservaId) {
+            // ACTUALIZAR ESTATUS EN SUPABASE TABLA VAIVEN
+            const { data: updateData, error: updateError } = await supabase
+              .from('reservas_vaiven')
+              .update({ estatus: 'PAGADO' })
+              .eq('id', targetReservaId)
+              .select('punto_encuentro');
+
+            if (updateError) {
+              console.error('Error al actualizar estatus de reserva Vaivén:', updateError);
+            }
+
+            if (updateData && updateData.length > 0 && updateData[0]?.punto_encuentro) {
+              this.reservaForm.patchValue({ punto_encuentro: updateData[0].punto_encuentro });
+            }
           }
 
+          // Recargar asientos globales inmediatamente para bloquearlos en el mapa
+          await this.cargarAsientosGlobales();
+
           const datosGuardados = localStorage.getItem('reserva_vaiven_vancity');
-          const idiomaGuardado = localStorage.getItem('idioma_vancity') || 'es';
+          const idiomaGuardado = localStorage.getItem('idioma_vancity') || this.lang || 'es';
 
           if (datosGuardados) {
-            const datosCorreo = JSON.parse(datosGuardados);
-            
-            const templatePagoParams = {
-              titulo_mensaje: idiomaGuardado === 'en' ? '✅ Payment Confirmed' : '✅ Pago Confirmado',
-              mensaje_principal: idiomaGuardado === 'en' ? 'Thank you! Your shuttle seats are reserved.' : '¡Gracias! Tus lugares en la Van están reservados.',
-              nombre: datosCorreo.nombre, 
-              email_destino: datosCorreo.email_destino, 
-              folio: openpayId,
-              tipo_servicio: datosCorreo.tipo_servicio, 
-              monto: datosCorreo.cotizacion
-            };
-            
-            emailjs.send('service_gepyy7k', 'template_giiio1o', templatePagoParams, '8BD-wbQdkJaPiLyLx').catch(() => {});
+            try {
+              const datosCorreo = JSON.parse(datosGuardados);
+              
+              const templatePagoParams = {
+                titulo_mensaje: idiomaGuardado === 'en' ? '✅ Payment Confirmed' : '✅ Pago Confirmado',
+                mensaje_principal: idiomaGuardado === 'en' ? 'Thank you! Your shuttle seats are reserved.' : '¡Gracias! Tus lugares en la Van están reservados.',
+                nombre: datosCorreo.nombre, 
+                email_destino: datosCorreo.email_destino, 
+                folio: openpayId,
+                tipo_servicio: datosCorreo.tipo_servicio, 
+                monto: datosCorreo.cotizacion
+              };
+              
+              emailjs.send('service_gepyy7k', 'template_giiio1o', templatePagoParams, '8BD-wbQdkJaPiLyLx').catch(e => console.error('Error emailjs:', e));
+            } catch (err) {
+              console.error('Error al procesar datos guardados:', err);
+            }
             localStorage.removeItem('reserva_vaiven_vancity');
+            localStorage.removeItem('reserva_vaiven_id');
           }
 
           this.showSuccessModal = true;
@@ -387,6 +413,7 @@ export class ReservaVaivenComponent implements OnInit {
   closeSuccessModal() {
     this.showSuccessModal = false;
     localStorage.removeItem('reserva_vaiven_vancity');
+    localStorage.removeItem('reserva_vaiven_id');
     localStorage.removeItem('idioma_vancity');
     window.history.replaceState({}, document.title, window.location.pathname);
   }
