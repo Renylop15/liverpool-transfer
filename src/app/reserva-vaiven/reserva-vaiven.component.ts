@@ -31,7 +31,7 @@ export class ReservaVaivenComponent implements OnInit {
   cotizacion: number | null = null; 
   
   opcionesTickets: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; 
-  precioPorBoleto: number = 850; // Ajustado a $850 para Vaivén
+  precioPorBoleto: number = 750; // Ajustado a $750 para Vaivén
   
   reservaGeneradaId: string | null = null; 
   showSuccessModal = false;
