@@ -34,6 +34,10 @@
           <span class="subtitle-text">
             {{ lang === 'en' ? 'Secure your seat in the shared Van.' : 'Asegura tu asiento en la Van compartida.' }}
           </span>
+
+          <div class="flash-sale-badge-header">
+            ⚡ {{ lang === 'en' ? 'FLASH SALE: $750 MXN (Regular $850)' : 'OFERTA RELÁMPAGO: $750 MXN (Regular $850)' }} ⚡
+          </div>
           
           <div class="info-redondo">
             <ng-container *ngIf="lang === 'en'">
@@ -159,6 +163,7 @@
         <div class="quote-box" *ngIf="cotizacion !== null">
           <h3>{{ lang === 'en' ? 'TOTAL FARE' : 'TARIFA TOTAL' }}</h3>
           <p class="price">${{ cotizacion | number:'1.2-2' }} MXN</p>
+          <span class="discount-applied">{{ lang === 'en' ? '⚡ Special Flash Sale Fare Applied ($750 / seat)' : '⚡ Tarifa de Oferta Relámpago aplicada ($750 / lugar)' }}</span>
         </div>
 
         <button type="submit" class="btn-submit" [disabled]="loading || reservaForm.invalid || pagoIniciado">
