@@ -24,6 +24,7 @@ interface Asiento {
   styleUrl: './reserva-vaiven.component.css'
 })
 export class ReservaVaivenComponent implements OnInit {
+  servicioCerrado: boolean = true;
   reservaForm!: FormGroup;
   lang: 'en' | 'es' = 'es';
   loading = false; 
@@ -230,6 +231,9 @@ export class ReservaVaivenComponent implements OnInit {
   }
 
   async onSubmit() {
+    if (this.servicioCerrado) {
+      return;
+    }
     const boletos = parseInt(this.reservaForm.get('boletos')?.value);
 
     if (this.reservaForm.invalid) {
