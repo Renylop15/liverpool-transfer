@@ -14,6 +14,9 @@ interface VehiclePricing {
   maxPax: number;
   modelsEn: string;
   modelsEs: string;
+  luggageEn: string;
+  luggageEs: string;
+  carryOnOnly?: boolean;
   baseSencillo: number;
   baseRedondo: number;
 }
@@ -70,6 +73,8 @@ export class ReservaBodaComponent implements OnInit {
       maxPax: 3,
       modelsEn: 'Corolla, Prius or similar',
       modelsEs: 'Corolla, Prius o similar',
+      luggageEn: '3 suitcases',
+      luggageEs: '3 maletas',
       baseSencillo: 5824.0,
       baseRedondo: 10400.0
     },
@@ -79,6 +84,8 @@ export class ReservaBodaComponent implements OnInit {
       maxPax: 5,
       modelsEn: 'Highlander, Sienna or similar',
       modelsEs: 'Highlander, Sienna o similar',
+      luggageEn: '4 suitcases',
+      luggageEs: '4 maletas',
       baseSencillo: 7840.0,
       baseRedondo: 14000.0
     },
@@ -88,12 +95,14 @@ export class ReservaBodaComponent implements OnInit {
       maxPax: 11,
       modelsEn: 'Toyota Hiace or similar',
       modelsEs: 'Toyota Hiace o similar',
+      luggageEn: 'Carry-on luggage only',
+      luggageEs: 'Solo equipaje de mano',
+      carryOnOnly: true,
       baseSencillo: 7687.68,
       baseRedondo: 13728.0
     }
   ];
 
-  readonly horariosDisponibles: string[] = [];
   opcionesPasajeros: number[] = [1, 2, 3];
 
   readonly codigosPais = [
@@ -115,15 +124,7 @@ export class ReservaBodaComponent implements OnInit {
     private fb: FormBuilder,
     private cdr: ChangeDetectorRef,
     private route: ActivatedRoute
-  ) {
-    for (let h = 6; h <= 22; h++) {
-      const hh = h.toString().padStart(2, '0');
-      this.horariosDisponibles.push(`${hh}:00`);
-      if (h < 22) {
-        this.horariosDisponibles.push(`${hh}:30`);
-      }
-    }
-  }
+  ) {}
 
   ngOnInit(): void {
     this.reservaForm = this.fb.group({

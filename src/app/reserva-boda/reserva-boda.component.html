@@ -162,6 +162,13 @@
                 <span class="vehicle-meta">
                   {{ lang === 'en' ? v.modelsEn : v.modelsEs }}
                 </span>
+                <span class="vehicle-luggage" [class.carry-on-note]="v.carryOnOnly">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="4" y="7" width="16" height="13" rx="2"/>
+                    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                  {{ lang === 'en' ? v.luggageEn : v.luggageEs }}
+                </span>
               </div>
             </div>
 
@@ -184,11 +191,13 @@
           </div>
 
           <div class="input-group" *ngIf="incluyeIda">
-            <label>{{ lang === 'en' ? 'Outbound Pickup · Fri Jan 8' : 'Hora de Salida · Vie 8 Ene' }}</label>
-            <select formControlName="horaIda">
-              <option *ngFor="let h of horariosDisponibles" [value]="h">{{ h }} hrs</option>
-            </select>
-            <span class="input-hint">Hotel Camino Real Polanco → Hacienda Vista Hermosa</span>
+            <label>{{ lang === 'en' ? 'Outbound Pickup Time · Fri Jan 8' : 'Hora de Salida · Vie 8 Ene' }}</label>
+            <input type="time" formControlName="horaIda" step="60" class="time-input">
+            <span class="input-hint">
+              {{ lang === 'en'
+                ? 'Hotel Camino Real Polanco → Hacienda Vista Hermosa (any time, e.g. 02:15 or 14:30)'
+                : 'Hotel Camino Real Polanco → Hacienda Vista Hermosa (cualquier hora, ej. 02:15 o 14:30)' }}
+            </span>
           </div>
         </div>
 
@@ -214,9 +223,10 @@
             </div>
             <div class="input-group">
               <label>{{ lang === 'en' ? 'Pickup Time at Hacienda' : 'Hora de Recogida en Hacienda' }}</label>
-              <select formControlName="horaRegreso">
-                <option *ngFor="let h of horariosDisponibles" [value]="h">{{ h }} hrs</option>
-              </select>
+              <input type="time" formControlName="horaRegreso" step="60" class="time-input">
+              <span class="input-hint">
+                {{ lang === 'en' ? 'Select exact time (e.g. 02:15, 11:45)' : 'Elige la hora exacta (ej. 02:15, 11:45)' }}
+              </span>
             </div>
           </div>
 
