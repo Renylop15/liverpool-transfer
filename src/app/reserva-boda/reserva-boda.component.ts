@@ -45,7 +45,7 @@ export class ReservaBodaComponent implements OnInit {
   errorMessage = '';
 
   eventoSlug = 'maria-donal-2027';
-  returnUrl = 'https://mylwedding.vancity.mx/';
+  returnUrl = 'https://mydwedding.vancity.mx/';
   reservaGeneradaId: string | null = null;
 
   readonly fechaIdaIso = '2027-01-08';
@@ -145,6 +145,11 @@ export class ReservaBodaComponent implements OnInit {
     });
 
     this.leerParametrosUrl();
+    this.route.queryParamMap.subscribe(() => {
+      this.leerParametrosUrl();
+      this.actualizarOpcionesPasajeros(this.vehiculoActual);
+      this.cdr.detectChanges();
+    });
     this.actualizarValidadoresTrayecto(this.tipoViajeActual);
     this.actualizarOpcionesPasajeros(this.vehiculoActual);
 
@@ -161,18 +166,21 @@ export class ReservaBodaComponent implements OnInit {
 
   private leerParametrosUrl(): void {
     const params = this.route.snapshot.queryParamMap;
+    const browserParams =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const getParam = (key: string) => params.get(key) || browserParams?.get(key) || null;
 
-    const langParam = params.get('lang');
+    const langParam = getParam('lang');
     if (langParam === 'es' || langParam === 'en') {
       this.lang = langParam;
     }
 
-    const eventoParam = params.get('evento');
+    const eventoParam = getParam('evento');
     if (eventoParam) {
       this.eventoSlug = eventoParam;
     }
 
-    const returnParam = params.get('returnUrl');
+    const returnParam = getParam('returnUrl');
     if (returnParam && this.esUrlRetornoSegura(returnParam)) {
       this.returnUrl = returnParam;
     } else if (typeof localStorage !== 'undefined') {
@@ -182,16 +190,16 @@ export class ReservaBodaComponent implements OnInit {
       }
     }
 
-    const vehiculoParam = params.get('vehiculo');
+    const vehiculoParam = getParam('vehiculo');
     if (vehiculoParam) {
-      const normalizado = vehiculoParam.trim().toLowerCase();
+      const normalizado = vehiculoParam.trim().toLowerCase().replace(/á/g, 'a');
       const match = this.vehiculos.find(
         (v) =>
           v.id.toLowerCase() === normalizado ||
-          v.name.toLowerCase() === normalizado
+          v.name.toLowerCase().replace(/á/g, 'a') === normalizado
       );
       if (match) {
-        this.reservaForm.patchValue({ vehiculo: match.id });
+        this.reservaForm.patchValue({ vehiculo: match.id }, { emitEvent: false });
       }
     }
   }
