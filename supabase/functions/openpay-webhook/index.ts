@@ -58,6 +58,9 @@ serve(async (req) => {
       else if (descripcion.includes('Vaiven Shuttle') || descripcion.includes('Vaivén')) {
         await supabase.from('reservas_vaiven').update({ estatus: 'PAGADO' }).eq('id', reservaId);
       }
+      else if (descripcion.includes('Wedding Shuttle MD') || descripcion.includes('Maria & Donal')) {
+        await supabase.from('reserva_boda_md').update({ estatus: 'PAGADO', openpay_id: transaction.id }).eq('id', reservaId);
+      }
       else if (descripcion.includes('Wedding Shuttle') || descripcion.includes('Boda')) {
         await supabase.from('reserva_boda').update({ estatus: 'PAGADO' }).eq('id', reservaId);
       }

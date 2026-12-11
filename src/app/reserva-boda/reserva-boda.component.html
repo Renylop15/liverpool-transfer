@@ -1,15 +1,20 @@
 <nav class="vancity-navbar">
   <div class="navbar-logo">
-    <img src="assets/logo.png" alt="Vancity Logo">
+    <a [href]="returnUrl" class="logo-link">
+      <img src="assets/logo.png" alt="Vancity Logo" width="154" height="38">
+    </a>
   </div>
 
   <div class="navbar-actions">
-    <div class="lang-segmented">
-      <button type="button" [class.active]="lang === 'es'" (click)="lang = 'es'">ESP</button>
+    <div class="lang-segmented" role="group" aria-label="Language selector">
       <button type="button" [class.active]="lang === 'en'" (click)="lang = 'en'">ENG</button>
+      <button type="button" [class.active]="lang === 'es'" (click)="lang = 'es'">ESP</button>
     </div>
-    <a class="btn-back" href="https://kygwedding.vancity.mx">
-      {{ lang === 'en' ? 'Back' : 'Regresar' }}
+    <a class="btn-back" [href]="returnUrl">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      <span>{{ lang === 'en' ? 'Back' : 'Regresar' }}</span>
     </a>
   </div>
 </nav>
@@ -17,188 +22,291 @@
 <div class="page-backdrop">
   <div class="split-card">
 
-    <!-- Lado de la Imagen -->
+    <!-- Lado de la Imagen Original -->
     <div class="image-side">
       <div class="image-overlay">
-        <h2>Wedding Shuttle</h2>
-        <p>{{ lang === 'en' ? 'Travel comfortably to the venue.' : 'Viaja cómodamente al evento.' }}</p>
+        <span class="event-overline">MARIA &amp; DONAL · 09 · 01 · 2027</span>
+        <h2>{{ lang === 'en' ? 'Private Wedding Shuttle' : 'Transporte Privado de Boda' }}</h2>
+        <p>
+          {{ lang === 'en'
+            ? 'Door-to-door private units with a professional host between Mexico City, Hacienda Vista Hermosa & AICM.'
+            : 'Unidades privadas puerta a puerta con anfitrión profesional entre CDMX, Hacienda Vista Hermosa y AICM.' }}
+        </p>
+
+        <div class="route-summary">
+          <div class="route-line">
+            <span class="route-dot"></span>
+            <div>
+              <strong>{{ lang === 'en' ? 'Fri, Jan 8, 2027' : 'Vie, 8 Ene 2027' }}</strong>
+              <span>Hotel Camino Real Polanco → Hacienda Vista Hermosa</span>
+            </div>
+          </div>
+          <div class="route-line">
+            <span class="route-dot"></span>
+            <div>
+              <strong>{{ lang === 'en' ? 'Sun, Jan 10, 2027' : 'Dom, 10 Ene 2027' }}</strong>
+              <span>{{ lang === 'en' ? 'Hacienda Vista Hermosa → AICM or Hotel Camino Real Polanco' : 'Hacienda Vista Hermosa → AICM o Hotel Camino Real Polanco' }}</span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- Lado del Formulario -->
     <div class="form-side">
-      <!-- ENCABEZADO Y DESCRIPCIÓN -->
-      <!-- ENCABEZADO Y DESCRIPCIÓN -->
       <div class="header">
-        <!-- Título principal dinámico -->
-        <p>{{ lang === 'en' ? 'Wedding Shuttle Reservation' : 'Reserva Transporte de Boda' }}</p>
+        <span class="header-overline">MARIA &amp; DONAL · VANCITY</span>
+        <h1>{{ lang === 'en' ? 'Private Shuttle Reservation' : 'Reserva de Transporte Privado' }}</h1>
+        <p class="subtitle-text">
+          {{ lang === 'en'
+            ? 'Select your route, private vehicle, and preferred pickup time.'
+            : 'Selecciona tu trayecto, unidad privada y horario de recogida.' }}
+        </p>
 
-        <!-- Subtítulo dinámico -->
-        <span class="subtitle-text">
-          {{ lang === 'en' ? 'Secure your seat in the shared Van.' : 'Asegura tu asiento en la Van compartida.' }}
-        </span>
-
-        <!-- Caja de descripción del servicio -->
-        <div class="info-redondo">
-
-          <!-- VERSIÓN INGLÉS -->
+        <div class="info-banner">
           <ng-container *ngIf="lang === 'en'">
-            <strong>Round Trip Included</strong>
+            <strong>Private Unit Service · Tax Included</strong>
             <span>
-              We have two departures to Cuernavaca. Your purchase covers the outbound transfer and the single return
-              trip scheduled for <strong>Sunday 20th at 12:30 pm</strong>. If your departures do not match the scheduled
-              dates, please contact us via WhatsApp.
+              Choose Round Trip or One-Way service in <strong>Sedán, SUV or Small Van</strong>. Prices shown already include 16% VAT (MXN).
             </span>
           </ng-container>
-
-          <!-- VERSIÓN ESPAÑOL -->
           <ng-container *ngIf="lang === 'es'">
-            <strong>Viaje Redondo Incluido</strong>
+            <strong>Servicio de Unidad Privada · IVA Incluido</strong>
             <span>
-              Contamos con dos salidas hacia Cuernavaca. Tu compra cubre el traslado de ida y el regreso único
-              programado para el <strong>domingo 20 a las 12:30 pm</strong>. Si tus salidas no coinciden con las fechas
-              programadas, favor de contactarnos vía WhatsApp.
+              Elige viaje Redondo o Sencillo en <strong>Sedán, SUV o Small Van</strong>. Los precios mostrados ya incluyen IVA del 16% (MXN).
             </span>
           </ng-container>
-
         </div>
       </div>
 
       <form [formGroup]="reservaForm" (ngSubmit)="onSubmit()">
 
-        <h3 class="section-title">1. {{ lang === 'en' ? 'Shuttle Details' : 'Detalles del Traslado' }}</h3>
+        <!-- SECCIÓN 1: DETALLES DEL TRASLADO -->
+        <h3 class="section-title">
+          1. {{ lang === 'en' ? 'Transfer Details' : 'Detalles del Traslado' }}
+        </h3>
+
+        <!-- Selector de tipo de trayecto -->
+        <label class="field-label">
+          {{ lang === 'en' ? 'Trip Type' : 'Tipo de Trayecto' }}
+        </label>
+        <div class="trip-type-grid">
+          <button
+            type="button"
+            class="trip-card"
+            [class.active]="tipoViajeActual === 'redondo'"
+            (click)="seleccionarTipoViaje('redondo')"
+          >
+            <span class="trip-title">{{ lang === 'en' ? 'Round Trip' : 'Redondo' }}</span>
+            <span class="trip-sub">{{ lang === 'en' ? 'Jan 8 + Jan 10' : '8 Ene + 10 Ene' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="trip-card"
+            [class.active]="tipoViajeActual === 'ida'"
+            (click)="seleccionarTipoViaje('ida')"
+          >
+            <span class="trip-title">{{ lang === 'en' ? 'One-Way Outbound' : 'Sencillo · Ida' }}</span>
+            <span class="trip-sub">{{ lang === 'en' ? 'Jan 8 · Polanco → Hacienda' : '8 Ene · Polanco → Hacienda' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="trip-card"
+            [class.active]="tipoViajeActual === 'regreso'"
+            (click)="seleccionarTipoViaje('regreso')"
+          >
+            <span class="trip-title">{{ lang === 'en' ? 'One-Way Return' : 'Sencillo · Regreso' }}</span>
+            <span class="trip-sub">{{ lang === 'en' ? 'Jan 10 · Hacienda → AICM / Polanco' : '10 Ene · Hacienda → AICM / Polanco' }}</span>
+          </button>
+        </div>
+
+        <!-- Selector de unidad tipo Uber (las 3 parejas, precios con IVA incluido) -->
+        <label class="field-label" style="margin-top: 24px;">
+          {{ lang === 'en' ? 'Select Your Vehicle' : 'Elige tu Unidad' }}
+        </label>
+        <div class="vehicle-list">
+          <button
+            type="button"
+            class="vehicle-option"
+            *ngFor="let v of vehiculos"
+            [class.selected]="vehiculoActual === v.id"
+            (click)="seleccionarVehiculo(v.id)"
+          >
+            <div class="vehicle-left">
+              <div class="vehicle-icon" aria-hidden="true">
+                <svg *ngIf="v.id === 'Sedan'" viewBox="0 0 64 32" width="48" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 22h48v-5l-7-2-7-7H22l-7 7-7 2z"/>
+                  <circle cx="19" cy="23" r="4"/>
+                  <circle cx="46" cy="23" r="4"/>
+                </svg>
+                <svg *ngIf="v.id === 'SUV'" viewBox="0 0 64 32" width="48" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 22h50v-6l-5-2-5-8H17l-5 8-5 2z"/>
+                  <path d="M27 6v8M39 6v8"/>
+                  <circle cx="18" cy="23" r="4.3"/>
+                  <circle cx="47" cy="23" r="4.3"/>
+                </svg>
+                <svg *ngIf="v.id === 'Small Van'" viewBox="0 0 64 32" width="48" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 22h52V10l-7-4H11c-2.5 0-5 2-5 5z"/>
+                  <path d="M20 6v8M34 6v8M47 6v8M6 14h52"/>
+                  <circle cx="17" cy="23" r="4.2"/>
+                  <circle cx="47" cy="23" r="4.2"/>
+                </svg>
+              </div>
+              <div class="vehicle-info">
+                <div class="vehicle-name-row">
+                  <strong>{{ v.name }}</strong>
+                  <span class="pax-pill">{{ lang === 'en' ? 'Up to ' + v.maxPax + ' pax' : 'Hasta ' + v.maxPax + ' pax' }}</span>
+                </div>
+                <span class="vehicle-meta">
+                  {{ lang === 'en' ? v.modelsEn : v.modelsEs }}
+                </span>
+              </div>
+            </div>
+
+            <div class="vehicle-price">
+              <span class="vehicle-amount">${{ precioTotalVehiculo(v.id) | number:'1.2-2' }} MXN</span>
+              <span class="vehicle-tax">{{ lang === 'en' ? 'Tax included' : 'IVA incluido' }}</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Pasajeros y horarios -->
+        <div class="form-row" style="margin-top: 22px;">
+          <div class="input-group">
+            <label>{{ lang === 'en' ? 'Number of Passengers' : 'Número de Pasajeros' }}</label>
+            <select formControlName="pasajeros">
+              <option *ngFor="let p of opcionesPasajeros" [value]="p">
+                {{ p }} {{ lang === 'en' ? (p === 1 ? 'Passenger' : 'Passengers') : (p === 1 ? 'Pasajero' : 'Pasajeros') }}
+              </option>
+            </select>
+          </div>
+
+          <div class="input-group" *ngIf="incluyeIda">
+            <label>{{ lang === 'en' ? 'Outbound Pickup · Fri Jan 8' : 'Hora de Salida · Vie 8 Ene' }}</label>
+            <select formControlName="horaIda">
+              <option *ngFor="let h of horariosDisponibles" [value]="h">{{ h }} hrs</option>
+            </select>
+            <span class="input-hint">Hotel Camino Real Polanco → Hacienda Vista Hermosa</span>
+          </div>
+        </div>
+
+        <!-- Regreso del domingo (AICM o Hotel Camino Real Polanco) -->
+        <div class="return-panel" *ngIf="incluyeRegreso">
+          <div class="return-panel-head">
+            <strong>{{ lang === 'en' ? 'Return Transfer · Sunday, Jan 10, 2027' : 'Traslado de Regreso · Domingo 10 de Enero 2027' }}</strong>
+            <span>
+              {{ lang === 'en'
+                ? 'Hacienda Vista Hermosa → Choose AICM or Hotel Camino Real Polanco (allow 2–2.5 hrs travel time).'
+                : 'Hacienda Vista Hermosa → Elige AICM o Hotel Camino Real Polanco (considera 2 a 2.5 h de traslado).' }}
+            </span>
+          </div>
+
+          <div class="form-row">
+            <div class="input-group">
+              <label>{{ lang === 'en' ? 'Return Destination *' : 'Destino de Regreso *' }}</label>
+              <select formControlName="destinoRegreso">
+                <option *ngFor="let dest of destinosRegreso" [value]="dest.value">
+                  {{ lang === 'en' ? dest.labelEn : dest.labelEs }}
+                </option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>{{ lang === 'en' ? 'Pickup Time at Hacienda' : 'Hora de Recogida en Hacienda' }}</label>
+              <select formControlName="horaRegreso">
+                <option *ngFor="let h of horariosDisponibles" [value]="h">{{ h }} hrs</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" *ngIf="regresoEsAeropuerto">
+            <div class="input-group">
+              <label>{{ lang === 'en' ? 'Airline (Optional)' : 'Aerolínea (Opcional)' }}</label>
+              <input type="text" formControlName="aerolinea" [placeholder]="lang === 'en' ? 'e.g. Aeroméxico' : 'Ej. Aeroméxico'">
+            </div>
+            <div class="input-group">
+              <label>{{ lang === 'en' ? 'Flight No. (Optional)' : 'No. de Vuelo (Opcional)' }}</label>
+              <input type="text" formControlName="numeroVuelo" placeholder="AM 405">
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 2: DATOS DEL TITULAR -->
+        <h3 class="section-title">
+          2. {{ lang === 'en' ? 'Guest Information' : 'Datos del Titular' }}
+        </h3>
 
         <div class="form-row">
           <div class="input-group">
-            <label>{{ lang === 'en' ? 'Select Schedule' : 'Selecciona el Horario' }}</label>
-            <select formControlName="horario">
-              <option value="" disabled>{{ lang === 'en' ? 'Choose departure...' : 'Elige tu salida...' }}</option>
-
-              <!-- El 'value' apunta a la Van 2 para no sobrescribir la Van 1 llena, pero el texto es genérico -->
-              <option value="Viernes 1:00 PM - Van 2">
-                {{ lang === 'en' ? 'Friday Sep 18 - 1:00 PM (CDMX -> Cuernavaca)' : 'Viernes 18 Sep - 1:00 PM (CDMX ->
-                Cuernavaca)' }}
-              </option>
-
-              <!--<option value="Sabado 9:00 AM">
-                {{ lang === 'en' ? 'Saturday Sep 19 - 9:00 AM (CDMX -> Cuernavaca)' : 'Sábado 19 Sep - 9:00 AM (CDMX -> Cuernavaca)' }}
-              </option>-->
-            </select>
+            <label>{{ lang === 'en' ? 'First Name *' : 'Nombre *' }}</label>
+            <input type="text" formControlName="nombre" [placeholder]="lang === 'en' ? 'First Name' : 'Nombre'">
           </div>
-
           <div class="input-group">
-            <label>{{ texts[lang].tickets }}</label>
-            <select formControlName="boletos">
-              <option *ngFor="let p of opcionesTickets" [value]="p">
-                <!-- Mostramos Seat/Seats en inglés y Lugar/Lugares en español dependiendo de la cantidad -->
-                {{ p }} {{ lang === 'en' ? (p === 1 ? 'Seat' : 'Seats') : (p === 1 ? 'Lugar' : 'Lugares') }}
-              </option>
-            </select>
+            <label>{{ lang === 'en' ? 'Last Name *' : 'Apellido *' }}</label>
+            <input type="text" formControlName="apellido" [placeholder]="lang === 'en' ? 'Last Name' : 'Apellido'">
           </div>
         </div>
 
-        <!-- ==============================================
-             MAPA DE ASIENTOS TIPO AEROLÍNEA
-             ============================================== -->
-
-        <div class="seat-selection-wrapper" *ngIf="reservaForm.get('horario')?.value">
-
-          <!-- NUEVA LEYENDA SOLD OUT -->
-          <div class="sold-out-alert" *ngIf="reservaForm.get('horario')?.value === 'Viernes 1:00 PM - Van 2'">
-            <div class="sold-out-text">
-              <strong>{{ lang === 'en' ? 'First Unit SOLD OUT!' : '¡Primera unidad AGOTADA!' }}</strong>
-              <p>{{ lang === 'en' ? 'We have opened a second unit for this schedule. You are booking seats on Van 2.' :
-                'Hemos abierto una segunda unidad para este horario. Estás reservando lugares en la Van 2.' }}</p>
-            </div>
+        <div class="form-row">
+          <div class="input-group">
+            <label>{{ lang === 'en' ? 'Email Address *' : 'Correo Electrónico *' }}</label>
+            <input type="email" formControlName="correo" placeholder="guest@email.com">
           </div>
-
-          <label class="seat-label">{{ lang === 'en' ? 'Select your seats' : 'Selecciona tus asientos' }}</label>
-
-          <div class="seat-legend">
-            <div class="legend-item">
-              <div class="seat-box disp"></div> {{ lang === 'en' ? 'Available' : 'Disponible' }}
-            </div>
-            <div class="legend-item">
-              <div class="seat-box selec"></div> {{ lang === 'en' ? 'Selected' : 'Seleccionado' }}
-            </div>
-            <div class="legend-item">
-              <div class="seat-box ocup"></div> {{ lang === 'en' ? 'Booked' : 'Ocupado' }}
-            </div>
-          </div>
-
-          <!-- Contenedor con la imagen real -->
-          <div class="van-image-container">
-            <!-- Esta es la imagen base -->
-            <img src="/assets/van-layout.png" alt="Layout de la Van" class="van-base-img">
-
-            <!-- Estos son los botones interactivos -->
-            <div *ngFor="let asiento of asientos" class="interactive-seat" [ngClass]="asiento.estado"
-              [style.top]="asiento.top" [style.left]="asiento.left" (click)="seleccionarAsiento(asiento)">
-              {{ asiento.numero }}
-            </div>
-          </div>
-
-          <p class="seat-counter">
-            {{ lang === 'en' ? 'Selected:' : 'Seleccionados:' }} {{ asientosSeleccionados.length }} / {{
-            reservaForm.get('boletos')?.value }}
-          </p>
-        </div>
-
-        <h3 class="section-title">2. {{ lang === 'en' ? 'Passengers Information' : 'Información de Pasajeros' }}</h3>
-
-        <!-- NUEVO: Checkbox para agrupar pasajeros -->
-        <div class="checkbox-wrapper" *ngIf="reservaForm.get('boletos')?.value > 1">
-          <label class="checkbox-label">
-            <input type="checkbox" formControlName="mismoNombre">
-            {{ lang === 'en' ? 'Book all seats under one name' : 'Reservar todos los lugares bajo un solo nombre' }}
-          </label>
-        </div>
-
-        <div formArrayName="pasajerosDetalle">
-          <div class="passenger-card" *ngFor="let pas of pasajerosDetalles.controls; let i = index" [formGroupName]="i">
-            <!-- Modificamos el título para que tenga sentido si agrupa a todos -->
-            <h4 class="pax-title">
-              <ng-container *ngIf="!reservaForm.get('mismoNombre')?.value">
-                {{ lang === 'en' ? 'Passenger' : 'Pasajero' }} {{ i + 1 }}
-              </ng-container>
-              <ng-container *ngIf="reservaForm.get('mismoNombre')?.value">
-                {{ lang === 'en' ? 'Main Passenger (Titular)' : 'Pasajero Titular' }}
-              </ng-container>
-            </h4>
-
-            <div class="form-row">
-              <div class="input-group">
-                <input type="text" formControlName="nombre" [placeholder]="lang === 'en' ? 'First Name' : 'Nombre'">
-              </div>
-              <div class="input-group">
-                <input type="text" formControlName="apellido" [placeholder]="lang === 'en' ? 'Last Name' : 'Apellido'">
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="input-group">
-                <input type="email" formControlName="correo" placeholder="Email">
-              </div>
-              <div class="input-group">
-                <input type="tel" formControlName="telefono" placeholder="Teléfono">
-              </div>
+          <div class="input-group">
+            <label>{{ lang === 'en' ? 'Phone / WhatsApp *' : 'Teléfono / WhatsApp *' }}</label>
+            <div class="phone-row">
+              <select formControlName="codigoPais" class="country-select">
+                <option *ngFor="let c of codigosPais" [value]="c.code">{{ c.label }}</option>
+              </select>
+              <input type="tel" formControlName="telefono" placeholder="55 1234 5678" (keypress)="soloNumeros($event)">
             </div>
           </div>
         </div>
 
-        <div class="quote-box" *ngIf="cotizacion !== null">
-          <h3>{{ lang === 'en' ? 'TOTAL FARE' : 'TARIFA TOTAL' }}</h3>
-          <p class="price">${{ cotizacion | number:'1.2-2' }} MXN</p>
+        <div class="input-group" style="margin-bottom: 24px;">
+          <label>{{ lang === 'en' ? 'Special Notes (Optional)' : 'Notas Especiales (Opcional)' }}</label>
+          <textarea
+            rows="2"
+            formControlName="notas"
+            [placeholder]="lang === 'en' ? 'Baby seat, terminal or pickup notes...' : 'Asiento de bebé, terminal o indicaciones de recogida...'"
+          ></textarea>
         </div>
 
-        <button type="submit" class="btn-submit" [disabled]="loading || reservaForm.invalid || pagoIniciado">
-          <span *ngIf="cotizacion === null">
-            {{ lang === 'en' ? 'CALCULATE TOTAL' : 'COTIZAR TICKETS' }}
+        <!-- DESGLOSE TRANSPARENTE DE TARIFA -->
+        <div class="quote-box">
+          <div class="quote-row">
+            <span>{{ lang === 'en' ? 'Subtotal' : 'Subtotal' }}</span>
+            <span>${{ cotizacionActual.subtotal | number:'1.2-2' }} MXN</span>
+          </div>
+          <div class="quote-row">
+            <span>{{ lang === 'en' ? 'VAT (16%)' : 'IVA (16%)' }}</span>
+            <span>${{ cotizacionActual.iva | number:'1.2-2' }} MXN</span>
+          </div>
+          <div class="quote-divider"></div>
+          <div class="quote-total-row">
+            <div>
+              <h3>{{ lang === 'en' ? 'TOTAL FARE' : 'TARIFA TOTAL' }}</h3>
+              <span class="quote-currency">{{ lang === 'en' ? 'Mexican Pesos · Tax included' : 'Pesos Mexicanos · IVA incluido' }}</span>
+            </div>
+            <p class="price">${{ cotizacionActual.total | number:'1.2-2' }} MXN</p>
+          </div>
+        </div>
+
+        <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+        <button type="submit" class="btn-submit" [disabled]="loading || pagoIniciado">
+          <span *ngIf="!pagoIniciado">
+            {{ lang === 'en' ? 'PROCEED TO SECURE PAYMENT' : 'PROCEDER AL PAGO SEGURO' }}
           </span>
-          <span *ngIf="cotizacion !== null">
-            {{ pagoIniciado ? 'CONECTANDO...' : (lang === 'en' ? 'PROCEED TO SECURE PAYMENT' : 'PROCEDER AL PAGO
-            SEGURO') }}
+          <span *ngIf="pagoIniciado">
+            {{ lang === 'en' ? 'CONNECTING TO OPENPAY...' : 'CONECTANDO CON OPENPAY...' }}
           </span>
         </button>
+
+        <p class="openpay-note">
+          {{ lang === 'en' ? 'SECURE CARD PAYMENTS VIA OPENPAY BBVA' : 'PAGOS SEGUROS CON TARJETA VÍA OPENPAY BBVA' }}
+        </p>
 
       </form>
     </div>
@@ -207,10 +315,21 @@
 
 <!-- Modal de Éxito -->
 <div class="custom-modal-overlay" *ngIf="showSuccessModal">
-  <div class="custom-modal-card success-card">
-    <div class="modal-icon">✅</div>
-    <h3 class="modal-title">{{ lang === 'en' ? 'Payment Successful!' : '¡Pago Exitoso!' }}</h3>
-    <p class="modal-text">Tus asientos han sido reservados con éxito.</p>
-    <button type="button" class="modal-btn success-btn" (click)="closeSuccessModal()">Continuar</button>
+  <div class="custom-modal-card">
+    <div class="modal-badge">✓</div>
+    <h3 class="modal-title">{{ lang === 'en' ? 'Payment Confirmed!' : '¡Pago Confirmado!' }}</h3>
+    <p class="modal-text">
+      {{ lang === 'en'
+        ? 'Your private vehicle for Maria & Donal’s wedding is officially reserved. We have sent a confirmation email and Vancity will share your unit and host details before departure.'
+        : 'Tu unidad privada para la boda de Maria & Donal ha quedado reservada. Enviamos un correo de confirmación y Vancity te compartirá los datos de tu unidad y anfitrión previo a tu salida.' }}
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="modal-btn" (click)="closeSuccessModal()">
+        {{ lang === 'en' ? 'Stay Here' : 'Continuar' }}
+      </button>
+      <a class="modal-btn modal-btn-secondary" [href]="returnUrl">
+        {{ lang === 'en' ? 'Back to Wedding Site' : 'Volver al Sitio de la Boda' }}
+      </a>
+    </div>
   </div>
 </div>

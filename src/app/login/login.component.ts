@@ -2,9 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms'; // Usaremos ngModel simple
 import { Router } from '@angular/router';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient('https://chyuacdnyaduqnawsoii.supabase.co', 'sb_publishable_j34PDqBJtmzklQqnP6kL4A_AxNnerKR'); // Pon tus llaves reales
+import { supabase } from '../supabase.client';
 
 @Component({
   selector: 'app-login',

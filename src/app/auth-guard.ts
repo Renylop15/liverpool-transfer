@@ -1,10 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = 'https://chyuacdnyaduqnawsoii.supabase.co'; 
-const supabaseKey = 'sb_publishable_j34PDqBJtmzklQqnP6kL4A_AxNnerKR';
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { supabase } from './supabase.client';
 
 export const authGuard: CanActivateFn = async (route, state) => {
   const router = inject(Router);

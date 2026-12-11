@@ -1,21 +1,30 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
-import { createClient } from '@supabase/supabase-js'; 
-import { RouterModule, ActivatedRoute } from '@angular/router'; 
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { RouterModule, ActivatedRoute } from '@angular/router';
 import emailjs from '@emailjs/browser';
+import { supabase } from '../supabase.client';
 
-const supabaseUrl = 'https://chyuacdnyaduqnawsoii.supabase.co'; 
-const supabaseKey = 'sb_publishable_j34PDqBJtmzklQqnP6kL4A_AxNnerKR'; 
-const supabase = createClient(supabaseUrl, supabaseKey);
+export type TripType = 'redondo' | 'ida' | 'regreso';
+export type VehicleId = 'Sedan' | 'SUV' | 'Small Van';
 
-// 1. La interfaz correcta y completa va AQUÍ, afuera de la clase
-interface Asiento {
-  numero: number;
-  estado: 'disponible' | 'ocupado' | 'seleccionado';
-  top: string;
-  left: string;
+interface VehiclePricing {
+  id: VehicleId;
+  name: string;
+  maxPax: number;
+  modelsEn: string;
+  modelsEs: string;
+  baseSencillo: number;
+  baseRedondo: number;
 }
+
+interface QuoteBreakdown {
+  subtotal: number;
+  iva: number;
+  total: number;
+}
+
+const IVA_RATE = 0.16;
 
 @Component({
   selector: 'app-reserva-boda',
@@ -26,396 +35,503 @@ interface Asiento {
 })
 export class ReservaBodaComponent implements OnInit {
   reservaForm!: FormGroup;
-  lang: 'en' | 'es' = 'es';
-  loading = false; 
-  pagoIniciado = false; 
-  cotizacion: number | null = null; 
-  
-  opcionesTickets: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; 
-  precioPorBoleto: number = 980; 
-  
-  reservaGeneradaId: string | null = null; 
+  lang: 'en' | 'es' = 'en';
+  loading = false;
+  pagoIniciado = false;
   showSuccessModal = false;
+  errorMessage = '';
 
-  texts: any = {
-    en: { title: 'Wedding Shuttle Booking', tickets: 'Number of Tickets', pickup: 'Pickup Information' },
-    es: { title: 'Reserva Transporte de Boda', tickets: 'Número de Asientos', pickup: 'Información de Salida' }
-  };
+  eventoSlug = 'maria-donal-2027';
+  returnUrl = 'https://mylwedding.vancity.mx/';
+  reservaGeneradaId: string | null = null;
 
-  asientos: Asiento[] = [];
-  asientosSeleccionados: number[] = [];
+  readonly fechaIdaIso = '2027-01-08';
+  readonly fechaRegresoIso = '2027-01-10';
+  readonly origenIda = 'Hotel Camino Real Polanco, CDMX';
+  readonly destinoIda = 'Hacienda Vista Hermosa, Cuernavaca';
+  readonly origenRegreso = 'Hacienda Vista Hermosa, Cuernavaca';
+  readonly destinosRegreso = [
+    {
+      value: 'Mexico City International Airport (AICM)',
+      labelEn: 'Mexico City International Airport (AICM)',
+      labelEs: 'Aeropuerto Internacional de la CDMX (AICM)'
+    },
+    {
+      value: 'Hotel Camino Real Polanco, CDMX',
+      labelEn: 'Hotel Camino Real Polanco, Mexico City',
+      labelEs: 'Hotel Camino Real Polanco, CDMX'
+    }
+  ];
 
-  constructor(private fb: FormBuilder, private cdr: ChangeDetectorRef, private route: ActivatedRoute) {
-    this.inicializarAsientos();
+  readonly vehiculos: VehiclePricing[] = [
+    {
+      id: 'Sedan',
+      name: 'Sedán',
+      maxPax: 3,
+      modelsEn: 'Corolla, Prius or similar',
+      modelsEs: 'Corolla, Prius o similar',
+      baseSencillo: 5824.0,
+      baseRedondo: 10400.0
+    },
+    {
+      id: 'SUV',
+      name: 'SUV',
+      maxPax: 5,
+      modelsEn: 'Highlander, Sienna or similar',
+      modelsEs: 'Highlander, Sienna o similar',
+      baseSencillo: 7840.0,
+      baseRedondo: 14000.0
+    },
+    {
+      id: 'Small Van',
+      name: 'Small Van',
+      maxPax: 11,
+      modelsEn: 'Toyota Hiace or similar',
+      modelsEs: 'Toyota Hiace o similar',
+      baseSencillo: 7687.68,
+      baseRedondo: 13728.0
+    }
+  ];
+
+  readonly horariosDisponibles: string[] = [];
+  opcionesPasajeros: number[] = [1, 2, 3];
+
+  readonly codigosPais = [
+    { code: '+52', label: '🇲🇽 +52 (MX)' },
+    { code: '+1', label: '🇺🇸 +1 (US/CA)' },
+    { code: '+44', label: '🇬🇧 +44 (UK)' },
+    { code: '+353', label: '🇮🇪 +353 (IE)' },
+    { code: '+34', label: '🇪🇸 +34 (ES)' },
+    { code: '+33', label: '🇫🇷 +33 (FR)' },
+    { code: '+49', label: '🇩🇪 +49 (DE)' },
+    { code: '+39', label: '🇮🇹 +39 (IT)' },
+    { code: '+61', label: '🇦🇺 +61 (AU)' },
+    { code: '+57', label: '🇨🇴 +57 (CO)' },
+    { code: '+54', label: '🇦🇷 +54 (AR)' },
+    { code: '+56', label: '🇨🇱 +56 (CL)' }
+  ];
+
+  constructor(
+    private fb: FormBuilder,
+    private cdr: ChangeDetectorRef,
+    private route: ActivatedRoute
+  ) {
+    for (let h = 6; h <= 22; h++) {
+      const hh = h.toString().padStart(2, '0');
+      this.horariosDisponibles.push(`${hh}:00`);
+      if (h < 22) {
+        this.horariosDisponibles.push(`${hh}:30`);
+      }
+    }
   }
 
   ngOnInit(): void {
     this.reservaForm = this.fb.group({
-      boletos: [1, Validators.required],
-      horario: ['', Validators.required],
-      mismoNombre: [false],
-      pasajerosDetalle: this.fb.array([]) 
+      tipoViaje: ['redondo' as TripType, Validators.required],
+      vehiculo: ['Sedan' as VehicleId, Validators.required],
+      pasajeros: [2, [Validators.required, Validators.min(1)]],
+      horaIda: ['12:00', Validators.required],
+      destinoRegreso: ['Mexico City International Airport (AICM)', Validators.required],
+      horaRegreso: ['11:00', Validators.required],
+      aerolinea: [''],
+      numeroVuelo: [''],
+      nombre: ['', Validators.required],
+      apellido: ['', Validators.required],
+      correo: ['', [Validators.required, Validators.email]],
+      codigoPais: ['+52', Validators.required],
+      telefono: ['', Validators.required],
+      notas: ['']
     });
 
-    this.actualizarCamposPasajeros(1); 
+    this.leerParametrosUrl();
+    this.actualizarValidadoresTrayecto(this.tipoViajeActual);
+    this.actualizarOpcionesPasajeros(this.vehiculoActual);
 
-    // LÓGICA ACTUALIZADA PARA BOLETOS
-    this.reservaForm.get('boletos')?.valueChanges.subscribe(cantidad => {
-      const usarMismoNombre = this.reservaForm.get('mismoNombre')?.value;
-      // Si el check está activo, mantenemos 1 solo formulario sin importar cuántos boletos sean
-      this.actualizarCamposPasajeros(usarMismoNombre ? 1 : parseInt(cantidad));
-      this.cotizacion = null;
-      this.limpiarAsientosSeleccionados();
+    this.reservaForm.get('tipoViaje')?.valueChanges.subscribe((tipo: TripType) => {
+      this.actualizarValidadoresTrayecto(tipo);
     });
 
-    // NUEVA LÓGICA PARA EL CHECKBOX
-    this.reservaForm.get('mismoNombre')?.valueChanges.subscribe(checked => {
-      const cantidadBoletos = parseInt(this.reservaForm.get('boletos')?.value || '1');
-      this.actualizarCamposPasajeros(checked ? 1 : cantidadBoletos);
-      this.cotizacion = null;
-    });
-
-    this.reservaForm.get('horario')?.valueChanges.subscribe(horario => {
-      this.cargarAsientosOcupados(horario); // <-- Cambio de nombre aquí
-      this.cotizacion = null;
-      this.limpiarAsientosSeleccionados();
+    this.reservaForm.get('vehiculo')?.valueChanges.subscribe((vehiculo: VehicleId) => {
+      this.actualizarOpcionesPasajeros(vehiculo);
     });
 
     this.verificarPagoOpenpay();
   }
 
-  inicializarAsientos() {
-    const posiciones = [
+  private leerParametrosUrl(): void {
+    const params = this.route.snapshot.queryParamMap;
 
-  // ===== FILA TRASERA =====
-  { num: 11, t: '22%', l: '9.5%' },
-  { num: 12, t: '36%', l: '9.5%' },
-  { num: 13, t: '60%', l: '9.5%' },
-  { num: 14, t: '75%', l: '9.5%' },
+    const langParam = params.get('lang');
+    if (langParam === 'es' || langParam === 'en') {
+      this.lang = langParam;
+    }
 
-  // ===== COLUMNA 2 =====
-  { num: 10, t: '22%', l: '19.8%' },
-  { num: 9,  t: '36%', l: '19.8%' },
-  { num: 15, t: '75%', l: '19.8%' },
+    const eventoParam = params.get('evento');
+    if (eventoParam) {
+      this.eventoSlug = eventoParam;
+    }
 
-  // ===== COLUMNA 3 =====
-  { num: 8,  t: '22%', l: '29.8%' },
-  { num: 7,  t: '36%', l: '29.8%' },
-  { num: 16, t: '75%', l: '29.8%' },
+    const returnParam = params.get('returnUrl');
+    if (returnParam && this.esUrlRetornoSegura(returnParam)) {
+      this.returnUrl = returnParam;
+    } else if (typeof localStorage !== 'undefined') {
+      const savedReturn = localStorage.getItem('reserva_boda_md_return_url');
+      if (savedReturn && this.esUrlRetornoSegura(savedReturn)) {
+        this.returnUrl = savedReturn;
+      }
+    }
 
-  // ===== COLUMNA 4 =====
-  { num: 6,  t: '22%', l: '39.8%' },
-  { num: 5,  t: '36%', l: '39.8%' },
-  { num: 17, t: '75%', l: '39.8%' },
-
-  // ===== COLUMNA 5 =====
-  { num: 4,  t: '22%', l: '49.8%' },
-  { num: 3,  t: '36%', l: '49.8%' },
-  { num: 18, t: '75%', l: '49.8%' },
-
-  // ===== COLUMNA 6 =====
-  { num: 2,  t: '22%', l: '59.8%' },
-  { num: 1,  t: '36%', l: '59.8%' },
-
-  // ===== COPILOTO =====
-  { num: 19, t: '76%', l: '69.8%' }
-
-];
-
-    this.asientos = posiciones.map((pos): Asiento => ({
-      numero: pos.num,
-      estado: 'disponible',
-      top: pos.t,
-      left: pos.l
-    })).sort((a, b) => a.numero - b.numero); 
+    const vehiculoParam = params.get('vehiculo');
+    if (vehiculoParam) {
+      const normalizado = vehiculoParam.trim().toLowerCase();
+      const match = this.vehiculos.find(
+        (v) =>
+          v.id.toLowerCase() === normalizado ||
+          v.name.toLowerCase() === normalizado
+      );
+      if (match) {
+        this.reservaForm.patchValue({ vehiculo: match.id });
+      }
+    }
   }
 
-  async cargarAsientosOcupados(horario: string) {
-    // 1. Primero, reiniciamos todos los asientos a disponibles
-    this.asientos.forEach(a => a.estado = 'disponible');
-    this.asientosSeleccionados = [];
+  private esUrlRetornoSegura(urlStr: string): boolean {
+    try {
+      const parsed = new URL(urlStr);
+      return (
+        parsed.protocol === 'https:' &&
+        (parsed.hostname === 'vancity.mx' || parsed.hostname.endsWith('.vancity.mx'))
+      );
+    } catch {
+      return false;
+    }
+  }
 
-    if (!horario) return;
+  get tipoViajeActual(): TripType {
+    return (this.reservaForm?.get('tipoViaje')?.value as TripType) || 'redondo';
+  }
 
-    this.loading = true; 
+  get vehiculoActual(): VehicleId {
+    return (this.reservaForm?.get('vehiculo')?.value as VehicleId) || 'Sedan';
+  }
+
+  get incluyeIda(): boolean {
+    return this.tipoViajeActual === 'redondo' || this.tipoViajeActual === 'ida';
+  }
+
+  get incluyeRegreso(): boolean {
+    return this.tipoViajeActual === 'redondo' || this.tipoViajeActual === 'regreso';
+  }
+
+  get regresoEsAeropuerto(): boolean {
+    return (this.reservaForm?.get('destinoRegreso')?.value || '').includes('AICM');
+  }
+
+  get cotizacionActual(): QuoteBreakdown {
+    return this.calcularDesglose(this.vehiculoActual, this.tipoViajeActual);
+  }
+
+  seleccionarTipoViaje(tipo: TripType): void {
+    this.reservaForm.patchValue({ tipoViaje: tipo });
+  }
+
+  seleccionarVehiculo(vehiculoId: VehicleId): void {
+    this.reservaForm.patchValue({ vehiculo: vehiculoId });
+  }
+
+  calcularDesglose(vehiculoId: VehicleId, tipo: TripType): QuoteBreakdown {
+    const unit = this.vehiculos.find((v) => v.id === vehiculoId) || this.vehiculos[0];
+    const subtotal = tipo === 'redondo' ? unit.baseRedondo : unit.baseSencillo;
+    const total = Math.round(subtotal * (1 + IVA_RATE) * 100) / 100;
+    const iva = Math.round((total - subtotal) * 100) / 100;
+    return { subtotal, iva, total };
+  }
+
+  precioTotalVehiculo(vehiculoId: VehicleId): number {
+    return this.calcularDesglose(vehiculoId, this.tipoViajeActual).total;
+  }
+
+  private actualizarValidadoresTrayecto(tipo: TripType): void {
+    const horaIdaCtrl = this.reservaForm.get('horaIda');
+    const horaRegresoCtrl = this.reservaForm.get('horaRegreso');
+    const destinoRegresoCtrl = this.reservaForm.get('destinoRegreso');
+
+    if (tipo === 'redondo' || tipo === 'ida') {
+      horaIdaCtrl?.setValidators([Validators.required]);
+    } else {
+      horaIdaCtrl?.clearValidators();
+    }
+
+    if (tipo === 'redondo' || tipo === 'regreso') {
+      horaRegresoCtrl?.setValidators([Validators.required]);
+      destinoRegresoCtrl?.setValidators([Validators.required]);
+    } else {
+      horaRegresoCtrl?.clearValidators();
+      destinoRegresoCtrl?.clearValidators();
+    }
+
+    horaIdaCtrl?.updateValueAndValidity({ emitEvent: false });
+    horaRegresoCtrl?.updateValueAndValidity({ emitEvent: false });
+    destinoRegresoCtrl?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private actualizarOpcionesPasajeros(vehiculoId: VehicleId): void {
+    const unit = this.vehiculos.find((v) => v.id === vehiculoId) || this.vehiculos[0];
+    this.opcionesPasajeros = Array.from({ length: unit.maxPax }, (_, i) => i + 1);
+
+    const paxActual = Number(this.reservaForm.get('pasajeros')?.value || 1);
+    if (paxActual > unit.maxPax) {
+      this.reservaForm.patchValue({ pasajeros: unit.maxPax }, { emitEvent: false });
+    }
+  }
+
+  soloNumeros(event: KeyboardEvent): void {
+    const charCode = event.which ? event.which : event.keyCode;
+    if (charCode > 31 && (charCode < 48 || charCode > 57) && charCode !== 32) {
+      event.preventDefault();
+    }
+  }
+
+  private obtenerEtiquetaTrayecto(tipo: TripType, idioma: 'en' | 'es'): string {
+    if (tipo === 'redondo') {
+      return idioma === 'en' ? 'Round Trip' : 'Viaje Redondo';
+    }
+    if (tipo === 'ida') {
+      return idioma === 'en' ? 'One-Way Outbound (Jan 8)' : 'Sencillo Ida (8 Ene)';
+    }
+    return idioma === 'en' ? 'One-Way Return (Jan 10)' : 'Sencillo Regreso (10 Ene)';
+  }
+
+  async onSubmit(): Promise<void> {
+    this.errorMessage = '';
+
+    if (this.reservaForm.invalid) {
+      this.reservaForm.markAllAsTouched();
+      this.errorMessage =
+        this.lang === 'en'
+          ? 'Please complete all required fields before proceeding to payment.'
+          : 'Por favor completa todos los campos obligatorios antes de continuar al pago.';
+      return;
+    }
+
+    const formVal = this.reservaForm.value;
+    const quote = this.cotizacionActual;
+    const telefonoCompleto = `${formVal.codigoPais} ${String(formVal.telefono).trim()}`;
+    const nombreCompleto = `${String(formVal.nombre).trim()} ${String(formVal.apellido).trim()}`;
+
+    this.loading = true;
+    this.pagoIniciado = true;
     this.cdr.detectChanges();
 
     try {
-      // 2. Buscamos en Supabase las reservas pagadas para este horario
-      const { data, error } = await supabase
-        .from('reserva_boda')
-        .select('itinerario_notas')
-        .eq('tipo_servicio', 'Wedding Shuttle')
-        .eq('fecha_servicio', horario)
-        .eq('estatus', 'PAGADO'); // Solo bloqueamos los que ya están pagados
-
-      if (error) throw error;
-
-      const asientosOcupados: number[] = [];
-
-      // 3. Extraemos los números de asiento de las notas guardadas
-      if (data) {
-        data.forEach(reserva => {
-          const notas = reserva.itinerario_notas || '';
-          // Busca el texto "Asientos: 1, 2, 3 |" usando una expresión regular
-          const match = notas.match(/Asientos:\s*([^|]+)/);
-          
-          if (match && match[1]) {
-            const numeros = match[1].split(',')
-                                    .map((n: string) => parseInt(n.trim(), 10))
-                                    .filter((n: number) => !isNaN(n)); // Ya tiene su tipo definido
-            asientosOcupados.push(...numeros);
-          }
-        });
-      }
-
-      // 4. Actualizamos el estado en el mapa
-      this.asientos.forEach(a => {
-        if (asientosOcupados.includes(a.numero)) {
-          a.estado = 'ocupado';
-        }
-      });
-
-    } catch (err) {
-      console.error('Error al cargar asientos:', err);
-    } finally {
-      this.loading = false;
-      this.cdr.detectChanges();
-    }
-  }
-
-  seleccionarAsiento(asiento: Asiento) {
-    if (asiento.estado === 'ocupado') return;
-    
-    const boletosPermitidos = parseInt(this.reservaForm.get('boletos')?.value || '1');
-
-    if (asiento.estado === 'disponible') {
-      if (this.asientosSeleccionados.length < boletosPermitidos) {
-        asiento.estado = 'seleccionado';
-        this.asientosSeleccionados.push(asiento.numero);
-      } else {
-        alert(this.lang === 'en' ? 'You have selected all your tickets.' : 'Ya seleccionaste todos tus asientos pagados.');
-      }
-    } else if (asiento.estado === 'seleccionado') {
-      asiento.estado = 'disponible';
-      this.asientosSeleccionados = this.asientosSeleccionados.filter(num => num !== asiento.numero);
-    }
-    
-    this.cotizacion = null; 
-  }
-
-  limpiarAsientosSeleccionados() {
-    this.asientosSeleccionados = [];
-    this.asientos.forEach(a => {
-      if (a.estado === 'seleccionado') a.estado = 'disponible';
-    });
-  }
-
-  get pasajerosDetalles() {
-    return this.reservaForm.get('pasajerosDetalle') as FormArray;
-  }
-
-  actualizarCamposPasajeros(cantidad: number) {
-    const actual = this.pasajerosDetalles.length;
-    if (cantidad > actual) {
-      for (let i = actual; i < cantidad; i++) {
-        this.pasajerosDetalles.push(this.fb.group({
-          nombre: ['', Validators.required],
-          apellido: ['', Validators.required],
-          correo: ['', [Validators.required, Validators.email]],
-          telefono: ['', Validators.required]
-        }));
-      }
-    } else {
-      for (let i = actual - 1; i >= cantidad; i--) {
-        this.pasajerosDetalles.removeAt(i);
-      }
-    }
-  }
-
-  async onSubmit() {
-    const boletos = parseInt(this.reservaForm.get('boletos')?.value);
-
-    if (this.reservaForm.invalid) {
-      alert(this.lang === 'en' ? 'Please fill all fields.' : 'Por favor completa todos los campos.');
-      return;
-    }
-
-    if (this.asientosSeleccionados.length !== boletos) {
-      alert(this.lang === 'en' ? `Please select exactly ${boletos} seats on the map.` : `Por favor selecciona exactamente ${boletos} asientos en el mapa.`);
-      return;
-    }
-    
-    const formVal = this.reservaForm.value;
-
-    if (this.cotizacion === null) {
-      this.cotizacion = this.precioPorBoleto * boletos;
-      this.loading = false;
-      this.cdr.detectChanges(); 
-
-      const paxPrincipal = formVal.pasajerosDetalle[0];
-      const notasCompletas = `Horario: ${formVal.horario} | Asientos: ${this.asientosSeleccionados.join(', ')} | Pax Details: ${JSON.stringify(formVal.pasajerosDetalle)}`;
-
-      const dataParaGuardar = { 
-        nombre: paxPrincipal.nombre,
-        apellido: paxPrincipal.apellido,
-        correo_cliente: paxPrincipal.correo,
-        telefono: paxPrincipal.telefono,
-        pasajeros: boletos.toString(), 
-        estatus: 'COTIZADO', 
-        cotizacion: this.cotizacion,
-        fecha_servicio: formVal.horario,
-        hora_recogida: formVal.horario,
-        lugar_recogida: 'Hotel Sede CDMX',
-        tipo_servicio: 'Wedding Shuttle',
-        vehiculo: 'Large Van 20 Pax',
-        itinerario_notas: notasCompletas
+      const dataParaGuardar = {
+        evento: this.eventoSlug,
+        nombre: String(formVal.nombre).trim(),
+        apellido: String(formVal.apellido).trim(),
+        correo_cliente: String(formVal.correo).trim(),
+        telefono: telefonoCompleto,
+        tipo_viaje: formVal.tipoViaje,
+        vehiculo: formVal.vehiculo,
+        pasajeros: Number(formVal.pasajeros),
+        fecha_ida: this.incluyeIda ? this.fechaIdaIso : null,
+        hora_ida: this.incluyeIda ? formVal.horaIda : null,
+        origen_ida: this.incluyeIda ? this.origenIda : null,
+        destino_ida: this.incluyeIda ? this.destinoIda : null,
+        fecha_regreso: this.incluyeRegreso ? this.fechaRegresoIso : null,
+        hora_regreso: this.incluyeRegreso ? formVal.horaRegreso : null,
+        origen_regreso: this.incluyeRegreso ? this.origenRegreso : null,
+        destino_regreso: this.incluyeRegreso ? formVal.destinoRegreso : null,
+        aerolinea: this.incluyeRegreso && this.regresoEsAeropuerto ? (formVal.aerolinea || null) : null,
+        numero_vuelo: this.incluyeRegreso && this.regresoEsAeropuerto ? (formVal.numeroVuelo || null) : null,
+        notas: formVal.notas ? String(formVal.notas).trim() : null,
+        subtotal: quote.subtotal,
+        iva: quote.iva,
+        cotizacion: quote.total,
+        estatus: 'COTIZADO',
+        idioma: this.lang
       };
-      
-    const { data, error } = await supabase.from('reserva_boda').insert([dataParaGuardar]).select();
-      if (data && data.length > 0) {
-        this.reservaGeneradaId = data[0].id; 
+
+      const { data, error } = await supabase
+        .from('reserva_boda_md')
+        .insert([dataParaGuardar])
+        .select('id')
+        .single();
+
+      if (error || !data?.id) {
+        throw new Error(error?.message || 'No se pudo registrar la reservación.');
       }
-    } else {
-      this.loading = true;
-      this.pagoIniciado = true;
-      const paxPrincipal = formVal.pasajerosDetalle[0];
-      const nombreCompleto = `${paxPrincipal.nombre} ${paxPrincipal.apellido}`;
-      await this.procederAlPago(nombreCompleto, paxPrincipal.correo);
-    }
-  }
 
-  async procederAlPago(nombre: string, email: string) {
-    // 1. Obtenemos los boletos y los asientos seleccionados
-    const boletos = this.reservaForm.get('boletos')?.value;
-    const asientosTexto = this.asientosSeleccionados.join(', '); // Ej: "11, 12"
-    
-    // 2. Separamos la descripción del banco y la del correo
-    const descripcionFinal = `Wedding Shuttle - ${boletos} Tickets`;
-    const descripcionParaCorreo = `Wedding Shuttle - ${boletos} Tickets (Asientos / Seats: ${asientosTexto})`;
-    
-    // 3. Agregamos el reserva_id a la URL de retorno
-    const urlRetorno = `${window.location.origin}${window.location.pathname}?reserva_id=${this.reservaGeneradaId}`;
-
-    const datosCorreo = {
-      nombre: nombre,
-      email_destino: email,
-      cotizacion: this.cotizacion,
-      tipo_servicio: descripcionParaCorreo // <-- Aquí inyectamos los asientos al correo
-    };
-    
-    localStorage.setItem('reserva_boda_vancity', JSON.stringify(datosCorreo));
-    if (this.reservaGeneradaId) {
-      localStorage.setItem('reserva_boda_id', this.reservaGeneradaId);
-    }
-    localStorage.setItem('idioma_vancity', this.lang);
-    
-    const datosPago = { 
-      monto: this.cotizacion, 
-      nombre: nombre, 
-      email: email, 
-      descripcion: descripcionFinal, // <-- Openpay se queda con la versión corta
-      redirectUrl: urlRetorno,
-      reserva_id: this.reservaGeneradaId 
-    };
-
-    try {
-      this.pagoIniciado = true; 
-      const { data, error } = await supabase.functions.invoke('openpay-checkout', { body: datosPago });
-      
-      if (error || (data && data.error)) {
-        alert(this.lang === 'en' ? 'Bank connection error.' : 'Error al conectar con el banco.');
-        this.loading = false; 
-        this.pagoIniciado = false; 
-        this.cdr.detectChanges(); 
-        return;
-      }
-      
-      window.location.href = data.checkoutLink; 
-    } catch (err) {
-      this.loading = false; 
+      this.reservaGeneradaId = data.id;
+      await this.procederAlPago(nombreCompleto, dataParaGuardar.correo_cliente, quote.total);
+    } catch (err: any) {
+      console.error('Error al crear reserva Maria & Donal:', err);
+      this.errorMessage =
+        this.lang === 'en'
+          ? 'Could not initiate your booking. Please verify your connection or contact us on WhatsApp.'
+          : 'No pudimos iniciar tu reserva. Verifica tu conexión o contáctanos por WhatsApp.';
+      this.loading = false;
       this.pagoIniciado = false;
       this.cdr.detectChanges();
     }
   }
 
-  verificarPagoOpenpay() {
-    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      let rawSearch = window.location.search;
-      if (rawSearch.indexOf('?') !== -1) {
-        const firstQ = rawSearch.indexOf('?');
-        rawSearch = rawSearch.substring(0, firstQ + 1) + rawSearch.substring(firstQ + 1).replace(/\?/g, '&');
-      }
-      const urlParams = new URLSearchParams(rawSearch);
-      const openpayId = urlParams.get('id'); 
-      const urlReservaId = urlParams.get('reserva_id');
-      const localReservaId = localStorage.getItem('reserva_boda_id');
-      const reservaIdRecuperada = urlReservaId || localReservaId;
+  private async procederAlPago(nombre: string, email: string, totalMxn: number): Promise<void> {
+    const tipoBanco =
+      this.tipoViajeActual === 'redondo'
+        ? 'Round Trip'
+        : this.tipoViajeActual === 'ida'
+          ? 'One Way Outbound'
+          : 'One Way Return';
+    const tipoLabelLocal = this.obtenerEtiquetaTrayecto(this.tipoViajeActual, this.lang);
+    const vehiculo = this.vehiculoActual;
+    const pax = this.reservaForm.get('pasajeros')?.value;
 
-      if (openpayId) {
-        supabase.functions.invoke('openpay-checkout', { 
-          body: { action: 'verify', transaction_id: openpayId } 
-        }).then(async ({ data, error }) => {
-          
-          if (error || !data || data.status !== 'completed') {
-             alert('El pago no pudo ser procesado o el banco declinó la autorización.');
-             window.history.replaceState({}, document.title, window.location.pathname);
-             return; 
-          }
+    // Openpay solo permite caracteres alfanuméricos, espacios y guiones en description (sin paréntesis)
+    const descripcionBanco = `Wedding Shuttle MD - ${vehiculo} - ${tipoBanco}`;
+    const descripcionCorreo = `Maria & Donal Private Shuttle - ${vehiculo} (${pax} pax) · ${tipoLabelLocal}`;
 
-          const targetReservaId = reservaIdRecuperada || data.order_id;
+    // Openpay Producción exige una URL pública https:// (rechaza http://localhost con 400)
+    const isHttpsPublic =
+      window.location.protocol === 'https:' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1';
+    const baseReturnUrl = isHttpsPublic
+      ? `${window.location.origin}${window.location.pathname}`
+      : 'https://lab.vancity.mx/reserva-boda';
+    const urlRetorno = `${baseReturnUrl}?reserva_id=${encodeURIComponent(this.reservaGeneradaId || '')}`;
 
-          if (targetReservaId) {
-            // 1. ACTUALIZAR ESTATUS EN SUPABASE
-            const { data: updateData, error: updateError } = await supabase
-              .from('reserva_boda')
-              .update({ estatus: 'PAGADO' })
-              .eq('id', targetReservaId)
-              .select('fecha_servicio');
+    const datosCorreo = {
+      nombre,
+      email_destino: email,
+      cotizacion: totalMxn.toFixed(2),
+      tipo_servicio: descripcionCorreo
+    };
 
-            if (!updateError && updateData && updateData.length > 0) {
-              const horarioPagado = updateData[0].fecha_servicio;
-              this.reservaForm.patchValue({ horario: horarioPagado });
-              await this.cargarAsientosOcupados(horarioPagado);
-            }
-          }
-
-          // --- NUEVO: ENVÍO DE CORREO DE CONFIRMACIÓN ---
-          const datosGuardados = localStorage.getItem('reserva_boda_vancity');
-          const idiomaGuardado = localStorage.getItem('idioma_vancity') || 'es';
-
-          if (datosGuardados) {
-            const datosCorreo = JSON.parse(datosGuardados);
-            
-            const templatePagoParams = {
-              titulo_mensaje: idiomaGuardado === 'en' ? '✅ Payment Confirmed' : '✅ Pago Confirmado',
-              mensaje_principal: idiomaGuardado === 'en' ? 'Thank you! Your shuttle seats are reserved.' : '¡Gracias! Tus lugares en la Van están reservados.',
-              nombre: datosCorreo.nombre, 
-              email_destino: datosCorreo.email_destino, 
-              folio: openpayId,
-              tipo_servicio: datosCorreo.tipo_servicio, 
-              monto: datosCorreo.cotizacion
-            };
-            
-            // Reutiliza tus IDs de servicio y plantilla de EmailJS
-            emailjs.send('service_gepyy7k', 'template_giiio1o', templatePagoParams, '8BD-wbQdkJaPiLyLx').catch(() => {});
-            
-            // Limpiamos los datos para no dejar basura en el navegador
-            localStorage.removeItem('reserva_boda_vancity');
-          }
-          // ----------------------------------------------
-
-          this.showSuccessModal = true;
-          this.cdr.detectChanges();
-        });
-      }
+    localStorage.setItem('reserva_boda_md_vancity', JSON.stringify(datosCorreo));
+    localStorage.setItem('reserva_boda_md_return_url', this.returnUrl);
+    if (this.reservaGeneradaId) {
+      localStorage.setItem('reserva_boda_md_id', this.reservaGeneradaId);
     }
+    localStorage.setItem('idioma_vancity', this.lang);
+
+    const datosPago = {
+      monto: Number(totalMxn.toFixed(2)),
+      nombre,
+      email,
+      descripcion: descripcionBanco,
+      redirectUrl: urlRetorno,
+      reserva_id: this.reservaGeneradaId
+    };
+
+    const { data, error } = await supabase.functions.invoke('openpay-checkout', {
+      body: datosPago
+    });
+
+    if (error || !data?.checkoutLink) {
+      let detalle = data?.error || error?.message || 'Error al conectar con Openpay';
+      if (error && (error as any).context) {
+        try {
+          const errBody = await (error as any).context.json();
+          if (errBody?.error) detalle = errBody.error;
+        } catch {}
+      }
+      console.error('Detalle Openpay checkout:', detalle, datosPago);
+      throw new Error(detalle);
+    }
+
+    window.location.href = data.checkoutLink;
   }
 
-  closeSuccessModal() {
+  private verificarPagoOpenpay(): void {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+
+    let rawSearch = window.location.search;
+    if (rawSearch.indexOf('?') !== -1) {
+      const firstQ = rawSearch.indexOf('?');
+      rawSearch =
+        rawSearch.substring(0, firstQ + 1) +
+        rawSearch.substring(firstQ + 1).replace(/\?/g, '&');
+    }
+
+    const urlParams = new URLSearchParams(rawSearch);
+    const openpayId = urlParams.get('id');
+    const urlReservaId = urlParams.get('reserva_id');
+    const localReservaId = localStorage.getItem('reserva_boda_md_id');
+    const reservaIdRecuperada = urlReservaId || localReservaId;
+
+    if (!openpayId) return;
+
+    supabase.functions
+      .invoke('openpay-checkout', {
+        body: { action: 'verify', transaction_id: openpayId }
+      })
+      .then(async ({ data, error }) => {
+        if (error || !data || data.status !== 'completed') {
+          this.errorMessage =
+            this.lang === 'en'
+              ? 'Your payment could not be processed or was declined by the bank.'
+              : 'El pago no pudo ser procesado o el banco declinó la autorización.';
+          this.limpiarUrlRetorno();
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const targetReservaId = reservaIdRecuperada || data.order_id;
+        if (targetReservaId) {
+          await supabase
+            .from('reserva_boda_md')
+            .update({ estatus: 'PAGADO', openpay_id: openpayId })
+            .eq('id', targetReservaId);
+        }
+
+        const datosGuardados = localStorage.getItem('reserva_boda_md_vancity');
+        const idiomaGuardado = (localStorage.getItem('idioma_vancity') as 'en' | 'es') || this.lang;
+
+        if (datosGuardados) {
+          const datosCorreo = JSON.parse(datosGuardados);
+          const templatePagoParams = {
+            titulo_mensaje: idiomaGuardado === 'en' ? 'Payment Confirmed' : 'Pago Confirmado',
+            mensaje_principal:
+              idiomaGuardado === 'en'
+                ? 'Thank you! Your private vehicle is reserved. Vancity will share your unit and host details prior to your trip.'
+                : '¡Gracias! Tu unidad privada está reservada. Vancity te compartirá los datos de tu unidad y anfitrión previo al servicio.',
+            nombre: datosCorreo.nombre,
+            email_destino: datosCorreo.email_destino,
+            folio: openpayId,
+            tipo_servicio: datosCorreo.tipo_servicio,
+            monto: datosCorreo.cotizacion
+          };
+
+          emailjs
+            .send('service_gepyy7k', 'template_giiio1o', templatePagoParams, '8BD-wbQdkJaPiLyLx')
+            .catch(() => {});
+
+          localStorage.removeItem('reserva_boda_md_vancity');
+          localStorage.removeItem('reserva_boda_md_id');
+        }
+
+        this.showSuccessModal = true;
+        this.cdr.detectChanges();
+      });
+  }
+
+  private limpiarUrlRetorno(): void {
+    const cleanParams = new URLSearchParams({
+      evento: this.eventoSlug,
+      lang: this.lang,
+      returnUrl: this.returnUrl
+    });
+    window.history.replaceState(
+      {},
+      document.title,
+      `${window.location.pathname}?${cleanParams.toString()}`
+    );
+  }
+
+  closeSuccessModal(): void {
     this.showSuccessModal = false;
-    localStorage.removeItem('reserva_boda_vancity');
-    localStorage.removeItem('idioma_vancity');
-    window.history.replaceState({}, document.title, window.location.pathname);
+    localStorage.removeItem('reserva_boda_md_vancity');
+    localStorage.removeItem('reserva_boda_md_id');
+    this.limpiarUrlRetorno();
   }
 }

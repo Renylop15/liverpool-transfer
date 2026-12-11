@@ -9,6 +9,7 @@
           <p class="stats" *ngIf="tabActiva === 'experiencias'">Experiencias: <strong>{{ reservasExperiencias.length }}</strong></p>
           <p class="stats" *ngIf="tabActiva === 'chofer'">Choferes: <strong>{{ reservasChofer.length }}</strong></p>
           <p class="stats" *ngIf="tabActiva === 'boda'">Boda Shuttle: <strong>{{ reservasBoda.length }}</strong></p>
+          <p class="stats" *ngIf="tabActiva === 'boda_md'">Boda M&amp;D: <strong>{{ reservasBodaMD.length }}</strong></p>
           <p class="stats" *ngIf="tabActiva === 'vaiven'">Vaivén Shuttle: <strong>{{ reservasVaiven.length }}</strong></p>
         </div>
 
@@ -32,6 +33,9 @@
       </button>
       <button class="tab-btn" [class.active]="tabActiva === 'boda'" (click)="cambiarTab('boda')">
         💒 Transporte Boda
+      </button>
+      <button class="tab-btn" [class.active]="tabActiva === 'boda_md'" (click)="cambiarTab('boda_md')">
+        💍 Boda M&amp;D
       </button>
       <button class="tab-btn" [class.active]="tabActiva === 'vaiven'" (click)="cambiarTab('vaiven')">🎵 Vaivén</button>
 
@@ -250,6 +254,73 @@
         </tbody>
       </table>
       <div *ngIf="!cargando && reservasBoda.length === 0" class="no-results"><p>No se encontraron reservas de Boda Shuttle.</p></div>
+    </div>
+
+    <!-- NUEVO CONTENEDOR: BODA MARIA & DONAL -->
+    <div *ngIf="tabActiva === 'boda_md'">
+      <table *ngIf="!cargando && reservasBodaMD.length > 0">
+        <thead>
+          <tr>
+            <th>Registro</th>
+            <th>Titular / Contacto</th>
+            <th>Unidad / Pax</th>
+            <th>Ida (8 Ene)</th>
+            <th>Regreso (10 Ene)</th>
+            <th>Notas</th>
+            <th>Total (IVA incl.)</th>
+            <th>Estatus</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let md of reservasBodaMD">
+            <td class="date-cell">
+              {{ md.created_at | date:'dd/MMM/yy' }}<br>
+              <span>{{ md.created_at | date:'HH:mm' }} hrs</span>
+            </td>
+            <td>
+              <strong>{{ md.nombre }} {{ md.apellido }}</strong><br>
+              <span class="email">{{ md.correo_cliente }}</span><br>
+              <span class="phone">{{ md.telefono }}</span>
+            </td>
+            <td>
+              <span class="unidad-badge">{{ md.vehiculo }}</span><br>
+              <span class="pax">Pax: {{ md.pasajeros }} · {{ md.tipo_viaje | uppercase }}</span>
+            </td>
+            <td>
+              <ng-container *ngIf="md.hora_ida; else sinIda">
+                <span class="dest-text">{{ md.fecha_ida }} · {{ md.hora_ida }} hrs</span><br>
+                <span class="vuelo-date">Camino Real → Hacienda</span>
+              </ng-container>
+              <ng-template #sinIda><span class="vuelo-date">—</span></ng-template>
+            </td>
+            <td>
+              <ng-container *ngIf="md.hora_regreso; else sinRegreso">
+                <span class="dest-text">{{ md.fecha_regreso }} · {{ md.hora_regreso }} hrs</span><br>
+                <span class="vuelo-date">{{ md.destino_regreso || 'AICM' }}</span>
+                <span class="vuelo-date" *ngIf="md.aerolinea || md.numero_vuelo">
+                  <br>{{ md.aerolinea }} {{ md.numero_vuelo }}
+                </span>
+              </ng-container>
+              <ng-template #sinRegreso><span class="vuelo-date">—</span></ng-template>
+            </td>
+            <td>
+              <span class="email" style="white-space: pre-wrap; display: block; max-width: 220px;">
+                {{ md.notas || '—' }}
+              </span>
+            </td>
+            <td class="price">
+              ${{ (md.cotizacion || 0) | number:'1.2-2' }}<br>
+              <span class="vuelo-date">Sub: ${{ (md.subtotal || 0) | number:'1.2-2' }}</span>
+            </td>
+            <td>
+              <span class="badge" [class.pagado]="md.estatus === 'PAGADO'">{{ md.estatus || 'N/A' }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="!cargando && reservasBodaMD.length === 0" class="no-results">
+        <p>No se encontraron reservas de Boda Maria &amp; Donal.</p>
+      </div>
     </div>
 
     <!-- NUEVO CONTENEDOR: VAIVÉN -->

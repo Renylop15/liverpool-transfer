@@ -2,13 +2,9 @@ import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import emailjs from '@emailjs/browser';
-import { createClient } from '@supabase/supabase-js'; 
 import { NgxMaterialTimepickerModule } from 'ngx-material-timepicker';
 import { RouterModule } from '@angular/router'; 
-
-const supabaseUrl = 'https://chyuacdnyaduqnawsoii.supabase.co'; 
-const supabaseKey = 'sb_publishable_j34PDqBJtmzklQqnP6kL4A_AxNnerKR'; 
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { supabase } from '../supabase.client';
 
 @Component({
   selector: 'app-reserva',

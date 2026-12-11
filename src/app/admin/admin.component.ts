@@ -1,14 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { createClient } from '@supabase/supabase-js';
 import { Router } from '@angular/router'; 
+import { supabase } from '../supabase.client';
 
-const supabaseUrl = 'https://chyuacdnyaduqnawsoii.supabase.co'; 
-const supabaseKey = 'sb_publishable_j34PDqBJtmzklQqnP6kL4A_AxNnerKR';
-const supabase = createClient(supabaseUrl, supabaseKey);
-
-// Actualizamos el tipo para incluir 'vaiven'
-type TabType = 'traslados' | 'experiencias' | 'chofer' | 'boda' | 'vaiven';
+// Actualizamos el tipo para incluir 'vaiven' y 'boda_md'
+type TabType = 'traslados' | 'experiencias' | 'chofer' | 'boda' | 'boda_md' | 'vaiven';
 
 @Component({
   selector: 'app-admin',
@@ -22,6 +18,7 @@ export class AdminComponent implements OnInit {
   reservasExperiencias: any[] = []; 
   reservasChofer: any[] = []; 
   reservasBoda: any[] = []; 
+  reservasBodaMD: any[] = []; // <-- NUEVA TABLA BODA MARIA & DONAL
   reservasVaiven: any[] = []; // <-- NUEVA TABLA VAIVÉN
   
   cargando = true;
@@ -80,7 +77,18 @@ constructor(private cdr: ChangeDetectorRef, private router: Router) {}
         });
       }
 
-      // 5. Cargamos Reservas Vaivén (NUEVO)
+      // 5. Cargamos Reservas Boda Maria & Donal (NUEVO)
+      const { data: dataBodaMD, error: errBodaMD } = await supabase
+        .from('reserva_boda_md')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (errBodaMD) {
+        console.error('Error Boda M&D:', errBodaMD.message);
+      } else {
+        this.reservasBodaMD = dataBodaMD || [];
+      }
+
+      // 6. Cargamos Reservas Vaivén
       const { data: dataVaiven, error: err5 } = await supabase.from('reservas_vaiven').select('*').order('created_at', { ascending: false });
       if (err5) {
         console.error('Error Vaivén:', err5.message);
@@ -140,6 +148,31 @@ constructor(private cdr: ChangeDetectorRef, private router: Router) {}
         };
       });
       fileName = 'Vancity_Boda_Shuttle.csv';
+    } else if (this.tabActiva === 'boda_md') {
+      dataToExport = this.reservasBodaMD.map(b => ({
+        Registro: b.created_at,
+        Evento: b.evento,
+        Titular: `${b.nombre} ${b.apellido}`,
+        Email: b.correo_cliente,
+        Telefono: b.telefono,
+        Tipo_Viaje: b.tipo_viaje,
+        Vehiculo: b.vehiculo,
+        Pasajeros: b.pasajeros,
+        Fecha_Ida: b.fecha_ida || '',
+        Hora_Ida: b.hora_ida || '',
+        Fecha_Regreso: b.fecha_regreso || '',
+        Hora_Regreso: b.hora_regreso || '',
+        Destino_Regreso: b.destino_regreso || '',
+        Aerolinea: b.aerolinea || '',
+        Vuelo: b.numero_vuelo || '',
+        Notas: b.notas || '',
+        Subtotal_MXN: b.subtotal,
+        IVA_MXN: b.iva,
+        Total_MXN: b.cotizacion,
+        Openpay_ID: b.openpay_id || '',
+        Estatus: b.estatus
+      }));
+      fileName = 'Vancity_Boda_MD.csv';
     } else if (this.tabActiva === 'vaiven') {
       // Exportación específica para Vaivén
       dataToExport = this.reservasVaiven.map(v => {

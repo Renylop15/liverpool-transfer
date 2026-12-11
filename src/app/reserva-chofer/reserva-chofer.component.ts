@@ -1,13 +1,9 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
-import { createClient } from '@supabase/supabase-js'; 
 import { RouterModule } from '@angular/router';
 import emailjs from '@emailjs/browser'; 
-
-const supabaseUrl = 'https://chyuacdnyaduqnawsoii.supabase.co'; 
-const supabaseKey = 'sb_publishable_j34PDqBJtmzklQqnP6kL4A_AxNnerKR'; 
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { supabase } from '../supabase.client';
 
 @Component({
   selector: 'app-reserva-chofer',
