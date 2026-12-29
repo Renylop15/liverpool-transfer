@@ -48,8 +48,32 @@ export class ReservaBodaComponent implements OnInit {
   returnUrl = 'https://mydwedding.vancity.mx/';
   reservaGeneradaId: string | null = null;
 
-  readonly fechaIdaIso = '2027-01-08';
-  readonly fechaRegresoIso = '2027-01-10';
+  readonly fechasIda = [
+    {
+      value: '2027-01-08',
+      labelEn: 'Friday, January 8, 2027',
+      labelEs: 'Viernes, 8 de enero de 2027'
+    },
+    {
+      value: '2027-01-09',
+      labelEn: 'Saturday, January 9, 2027',
+      labelEs: 'Sábado, 9 de enero de 2027'
+    }
+  ];
+
+  readonly fechasRegreso = [
+    {
+      value: '2027-01-09',
+      labelEn: 'Saturday, January 9, 2027',
+      labelEs: 'Sábado, 9 de enero de 2027'
+    },
+    {
+      value: '2027-01-10',
+      labelEn: 'Sunday, January 10, 2027',
+      labelEs: 'Domingo, 10 de enero de 2027'
+    }
+  ];
+
   readonly origenIda = 'Hotel Camino Real Polanco, CDMX';
   readonly destinoIda = 'Hacienda Vista Hermosa, Cuernavaca';
   readonly origenRegreso = 'Hacienda Vista Hermosa, Cuernavaca';
@@ -131,7 +155,9 @@ export class ReservaBodaComponent implements OnInit {
       tipoViaje: ['redondo' as TripType, Validators.required],
       vehiculo: ['Sedan' as VehicleId, Validators.required],
       pasajeros: [2, [Validators.required, Validators.min(1)]],
+      fechaIda: ['2027-01-08', Validators.required],
       horaIda: ['12:00', Validators.required],
+      fechaRegreso: ['2027-01-10', Validators.required],
       destinoRegreso: ['Mexico City International Airport (AICM)', Validators.required],
       horaRegreso: ['11:00', Validators.required],
       aerolinea: [''],
@@ -261,25 +287,33 @@ export class ReservaBodaComponent implements OnInit {
   }
 
   private actualizarValidadoresTrayecto(tipo: TripType): void {
+    const fechaIdaCtrl = this.reservaForm.get('fechaIda');
     const horaIdaCtrl = this.reservaForm.get('horaIda');
+    const fechaRegresoCtrl = this.reservaForm.get('fechaRegreso');
     const horaRegresoCtrl = this.reservaForm.get('horaRegreso');
     const destinoRegresoCtrl = this.reservaForm.get('destinoRegreso');
 
     if (tipo === 'redondo' || tipo === 'ida') {
+      fechaIdaCtrl?.setValidators([Validators.required]);
       horaIdaCtrl?.setValidators([Validators.required]);
     } else {
+      fechaIdaCtrl?.clearValidators();
       horaIdaCtrl?.clearValidators();
     }
 
     if (tipo === 'redondo' || tipo === 'regreso') {
+      fechaRegresoCtrl?.setValidators([Validators.required]);
       horaRegresoCtrl?.setValidators([Validators.required]);
       destinoRegresoCtrl?.setValidators([Validators.required]);
     } else {
+      fechaRegresoCtrl?.clearValidators();
       horaRegresoCtrl?.clearValidators();
       destinoRegresoCtrl?.clearValidators();
     }
 
+    fechaIdaCtrl?.updateValueAndValidity({ emitEvent: false });
     horaIdaCtrl?.updateValueAndValidity({ emitEvent: false });
+    fechaRegresoCtrl?.updateValueAndValidity({ emitEvent: false });
     horaRegresoCtrl?.updateValueAndValidity({ emitEvent: false });
     destinoRegresoCtrl?.updateValueAndValidity({ emitEvent: false });
   }
@@ -301,14 +335,22 @@ export class ReservaBodaComponent implements OnInit {
     }
   }
 
+  private formatearFechaCorta(iso: string, idioma: 'en' | 'es'): string {
+    if (iso === '2027-01-08') return idioma === 'en' ? 'Jan 8' : '8 Ene';
+    if (iso === '2027-01-09') return idioma === 'en' ? 'Jan 9' : '9 Ene';
+    return idioma === 'en' ? 'Jan 10' : '10 Ene';
+  }
+
   private obtenerEtiquetaTrayecto(tipo: TripType, idioma: 'en' | 'es'): string {
+    const idaTxt = this.formatearFechaCorta(this.reservaForm?.get('fechaIda')?.value || '2027-01-08', idioma);
+    const regresoTxt = this.formatearFechaCorta(this.reservaForm?.get('fechaRegreso')?.value || '2027-01-10', idioma);
     if (tipo === 'redondo') {
-      return idioma === 'en' ? 'Round Trip' : 'Viaje Redondo';
+      return idioma === 'en' ? `Round Trip (${idaTxt} / ${regresoTxt})` : `Viaje Redondo (${idaTxt} / ${regresoTxt})`;
     }
     if (tipo === 'ida') {
-      return idioma === 'en' ? 'One-Way Outbound (Jan 8)' : 'Sencillo Ida (8 Ene)';
+      return idioma === 'en' ? `One-Way Outbound (${idaTxt})` : `Sencillo Ida (${idaTxt})`;
     }
-    return idioma === 'en' ? 'One-Way Return (Jan 10)' : 'Sencillo Regreso (10 Ene)';
+    return idioma === 'en' ? `One-Way Return (${regresoTxt})` : `Sencillo Regreso (${regresoTxt})`;
   }
 
   async onSubmit(): Promise<void> {
@@ -342,11 +384,11 @@ export class ReservaBodaComponent implements OnInit {
         tipo_viaje: formVal.tipoViaje,
         vehiculo: formVal.vehiculo,
         pasajeros: Number(formVal.pasajeros),
-        fecha_ida: this.incluyeIda ? this.fechaIdaIso : null,
+        fecha_ida: this.incluyeIda ? formVal.fechaIda : null,
         hora_ida: this.incluyeIda ? formVal.horaIda : null,
         origen_ida: this.incluyeIda ? this.origenIda : null,
         destino_ida: this.incluyeIda ? this.destinoIda : null,
-        fecha_regreso: this.incluyeRegreso ? this.fechaRegresoIso : null,
+        fecha_regreso: this.incluyeRegreso ? formVal.fechaRegreso : null,
         hora_regreso: this.incluyeRegreso ? formVal.horaRegreso : null,
         origen_regreso: this.incluyeRegreso ? this.origenRegreso : null,
         destino_regreso: this.incluyeRegreso ? formVal.destinoRegreso : null,

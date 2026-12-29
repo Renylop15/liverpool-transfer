@@ -37,14 +37,14 @@
           <div class="route-line">
             <span class="route-dot"></span>
             <div>
-              <strong>{{ lang === 'en' ? 'Fri, Jan 8, 2027' : 'Vie, 8 Ene 2027' }}</strong>
+              <strong>{{ lang === 'en' ? 'Fri, Jan 8 & Sat, Jan 9, 2027' : 'Vie 8 y Sáb 9 Ene 2027' }}</strong>
               <span>Hotel Camino Real Polanco → Hacienda Vista Hermosa</span>
             </div>
           </div>
           <div class="route-line">
             <span class="route-dot"></span>
             <div>
-              <strong>{{ lang === 'en' ? 'Sun, Jan 10, 2027' : 'Dom, 10 Ene 2027' }}</strong>
+              <strong>{{ lang === 'en' ? 'Sat, Jan 9 & Sun, Jan 10, 2027' : 'Sáb 9 y Dom 10 Ene 2027' }}</strong>
               <span>{{ lang === 'en' ? 'Hacienda Vista Hermosa → AICM or Hotel Camino Real Polanco' : 'Hacienda Vista Hermosa → AICM o Hotel Camino Real Polanco' }}</span>
             </div>
           </div>
@@ -102,7 +102,7 @@
             (click)="seleccionarTipoViaje('redondo')"
           >
             <span class="trip-title">{{ lang === 'en' ? 'Round Trip' : 'Redondo' }}</span>
-            <span class="trip-sub">{{ lang === 'en' ? 'Jan 8 + Jan 10' : '8 Ene + 10 Ene' }}</span>
+            <span class="trip-sub">{{ lang === 'en' ? 'Jan 8–9 + Jan 9–10' : '8–9 Ene + 9–10 Ene' }}</span>
           </button>
 
           <button
@@ -112,7 +112,7 @@
             (click)="seleccionarTipoViaje('ida')"
           >
             <span class="trip-title">{{ lang === 'en' ? 'One-Way Outbound' : 'Sencillo · Ida' }}</span>
-            <span class="trip-sub">{{ lang === 'en' ? 'Jan 8 · Polanco → Hacienda' : '8 Ene · Polanco → Hacienda' }}</span>
+            <span class="trip-sub">{{ lang === 'en' ? 'Jan 8 or 9 · Polanco → Hacienda' : '8 o 9 Ene · Polanco → Hacienda' }}</span>
           </button>
 
           <button
@@ -122,7 +122,7 @@
             (click)="seleccionarTipoViaje('regreso')"
           >
             <span class="trip-title">{{ lang === 'en' ? 'One-Way Return' : 'Sencillo · Regreso' }}</span>
-            <span class="trip-sub">{{ lang === 'en' ? 'Jan 10 · Hacienda → AICM / Polanco' : '10 Ene · Hacienda → AICM / Polanco' }}</span>
+            <span class="trip-sub">{{ lang === 'en' ? 'Jan 9 or 10 · Hacienda → AICM / Polanco' : '9 o 10 Ene · Hacienda → AICM / Polanco' }}</span>
           </button>
         </div>
 
@@ -183,7 +183,7 @@
           </button>
         </div>
 
-        <!-- Pasajeros y horarios -->
+        <!-- Pasajeros -->
         <div class="form-row" style="margin-top: 22px;">
           <div class="input-group">
             <label>{{ lang === 'en' ? 'Number of Passengers' : 'Número de Pasajeros' }}</label>
@@ -193,22 +193,38 @@
               </option>
             </select>
           </div>
+        </div>
 
-          <div class="input-group" *ngIf="incluyeIda">
-            <label>{{ lang === 'en' ? 'Outbound Pickup Time · Fri Jan 8' : 'Hora de Salida · Vie 8 Ene' }}</label>
-            <input type="time" formControlName="horaIda" step="60" class="time-input">
-            <span class="input-hint">
-              {{ lang === 'en'
-                ? 'Hotel Camino Real Polanco → Hacienda Vista Hermosa (any time, e.g. 02:15 or 14:30)'
-                : 'Hotel Camino Real Polanco → Hacienda Vista Hermosa (cualquier hora, ej. 02:15 o 14:30)' }}
-            </span>
+        <!-- Traslado de Ida (Viernes 8 o Sábado 9 de enero) -->
+        <div class="return-panel" *ngIf="incluyeIda">
+          <div class="return-panel-head">
+            <strong>{{ lang === 'en' ? 'Outbound Transfer · Jan 8 or Jan 9, 2027' : 'Traslado de Ida · 8 o 9 de Enero 2027' }}</strong>
+            <span>Hotel Camino Real Polanco → Hacienda Vista Hermosa, Cuernavaca</span>
+          </div>
+
+          <div class="form-row">
+            <div class="input-group">
+              <label>{{ lang === 'en' ? 'Departure Date *' : 'Fecha de Salida *' }}</label>
+              <select formControlName="fechaIda">
+                <option *ngFor="let f of fechasIda" [value]="f.value">
+                  {{ lang === 'en' ? f.labelEn : f.labelEs }}
+                </option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>{{ lang === 'en' ? 'Pickup Time at Hotel *' : 'Hora de Recogida en Hotel *' }}</label>
+              <input type="time" formControlName="horaIda" step="60" class="time-input">
+              <span class="input-hint">
+                {{ lang === 'en' ? 'Select exact time (e.g. 09:30, 14:15)' : 'Elige la hora exacta (ej. 09:30, 14:15)' }}
+              </span>
+            </div>
           </div>
         </div>
 
-        <!-- Regreso del domingo (AICM o Hotel Camino Real Polanco) -->
+        <!-- Traslado de Regreso (Sábado 9 o Domingo 10 de enero · AICM o Hotel Camino Real Polanco) -->
         <div class="return-panel" *ngIf="incluyeRegreso">
           <div class="return-panel-head">
-            <strong>{{ lang === 'en' ? 'Return Transfer · Sunday, Jan 10, 2027' : 'Traslado de Regreso · Domingo 10 de Enero 2027' }}</strong>
+            <strong>{{ lang === 'en' ? 'Return Transfer · Jan 9 or Jan 10, 2027' : 'Traslado de Regreso · 9 o 10 de Enero 2027' }}</strong>
             <span>
               {{ lang === 'en'
                 ? 'Hacienda Vista Hermosa → Choose AICM or Hotel Camino Real Polanco (allow 2–2.5 hrs travel time).'
@@ -218,6 +234,14 @@
 
           <div class="form-row">
             <div class="input-group">
+              <label>{{ lang === 'en' ? 'Return Date *' : 'Fecha de Regreso *' }}</label>
+              <select formControlName="fechaRegreso">
+                <option *ngFor="let f of fechasRegreso" [value]="f.value">
+                  {{ lang === 'en' ? f.labelEn : f.labelEs }}
+                </option>
+              </select>
+            </div>
+            <div class="input-group">
               <label>{{ lang === 'en' ? 'Return Destination *' : 'Destino de Regreso *' }}</label>
               <select formControlName="destinoRegreso">
                 <option *ngFor="let dest of destinosRegreso" [value]="dest.value">
@@ -226,7 +250,7 @@
               </select>
             </div>
             <div class="input-group">
-              <label>{{ lang === 'en' ? 'Pickup Time at Hacienda' : 'Hora de Recogida en Hacienda' }}</label>
+              <label>{{ lang === 'en' ? 'Pickup Time at Hacienda *' : 'Hora de Recogida en Hacienda *' }}</label>
               <input type="time" formControlName="horaRegreso" step="60" class="time-input">
               <span class="input-hint">
                 {{ lang === 'en' ? 'Select exact time (e.g. 02:15, 11:45)' : 'Elige la hora exacta (ej. 02:15, 11:45)' }}
